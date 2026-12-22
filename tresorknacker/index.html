@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tresorknacker</title>
+<style>
+:root{--bg:#12292b;--card:#1b3a3c;--deep:#0c1e20;--ink:#f3f1e7;--muted:#a3bfbd;--acc:#e9b949;--ok:#7bdc9b;--bad:#ff9a8a;--line:#2f5456;--dark:#2a1d00}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:1.4;-webkit-text-size-adjust:100%}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;flex:1}
+header h1 span{color:var(--acc)}
+main{max-width:1150px;margin:0 auto;padding:18px}
+h2{margin:0 0 6px;font-size:22px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 20px;background:var(--acc);color:var(--dark);font-weight:700;cursor:pointer;touch-action:manipulation}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600}
+button.small{padding:8px 14px;font-size:16px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.right{justify-content:flex-end;margin-top:16px}
+.mid{justify-content:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px}
+.card ol{margin:6px 0 0;padding-left:24px}
+.card li{margin:4px 0}
+.muted{color:var(--muted)}
+input[type=text],textarea{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:var(--ink)}
+textarea{min-height:120px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chip{background:var(--deep);color:var(--ink);border:1px solid var(--line);font-weight:500;border-radius:999px;padding:9px 16px;font-size:17px;min-height:44px}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--dark);border-color:var(--acc);font-weight:700}
+.chip.gut[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#06280f}
+.chip.schlecht[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#3a0800}
+.chip:disabled{opacity:1;cursor:default}
+.opt{margin-bottom:14px}.opt b{display:block}
+summary{cursor:pointer;font-weight:700}
+.slots{display:flex;justify-content:center;gap:clamp(5px,1vw,12px);margin:2px 0 10px}
+.slot{width:clamp(36px,8vw,76px);aspect-ratio:4/5;min-height:46px;border-radius:10px;background:var(--deep);border:2px solid var(--line);display:grid;place-items:center;font-size:clamp(18px,2.6vw,26px);color:var(--muted);font-variant-numeric:tabular-nums}
+.slot.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.slot.voll{background:var(--ink);border-color:var(--ink);color:#12292b;font-weight:800;font-size:clamp(26px,5vw,50px)}
+.slot.voll.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.hinweis{text-align:center;font-size:clamp(18px,2vw,22px);margin:0}
+.hinweis b{color:var(--acc)}
+.q{text-align:center;padding:3vh 10px 2vh}
+.frage{font-size:clamp(28px,4.6vw,56px);font-weight:800;line-height:1.15;margin:10px auto;max-width:21em;text-wrap:balance}
+.frage.klein{font-size:clamp(22px,2.8vw,34px)}
+.unit{font-size:clamp(18px,2.2vw,26px);color:var(--muted)}
+.timer{font-size:clamp(38px,6vw,68px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin:10px 0 0}
+.timer.done{color:var(--bad)}
+.answer{font-size:clamp(40px,7.5vw,92px);font-weight:800;line-height:1.1;margin:6px 0;overflow-wrap:anywhere}
+.answer i{font-style:normal;color:var(--acc)}
+.tip{margin-top:18px}
+.tip .row{justify-content:space-between}
+.wert{font-weight:700;white-space:nowrap}
+.plus{color:var(--ok);font-weight:700}.minus{color:var(--bad);font-weight:700}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:20px}
+td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:16px;font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tresor{display:block;margin:0 auto 14px;width:min(250px,36vh)}
+.tresor svg{display:block;width:100%;overflow:visible}
+.tuer{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(.22)}
+.rad{transform-box:fill-box;transform-origin:50% 50%}
+.neu .rad{animation:rad .8s ease-in-out both}
+.neu .tuer{animation:tuer 1s .75s ease-in-out both}
+@keyframes rad{from{transform:rotate(0)}to{transform:rotate(270deg)}}
+@keyframes tuer{from{transform:scaleX(1)}to{transform:scaleX(.22)}}
+.urteil{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+.urteil:last-child{border:0}
+@media(prefers-reduced-motion:reduce){.neu .rad,.neu .tuer{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>Tresor<span>knacker</span></h1><span id="info" class="muted"></span><button class="sec small" id="quit" hidden>Beenden</button><button class="sec small" id="full">Vollbild</button></header>
+<main id="app"></main>
+<script>
+// Eine Zeile pro Frage: Frage|Antwort|Zusatzinfo. Der Anfangsbuchstabe der Antwort landet im Codewort.
+// Stufe 1: ab Klasse 5
+const STUFE1=`
+Auf welchem Kontinent liegt der Südpol?|Antarktis|
+Auf welchem Kontinent liegt die Wüste Sahara?|Afrika|
+Welche vergiftete Frucht bekommt Schneewittchen von der Königin?|Apfel|
+Welcher Monat ist der erste im Jahr mit genau 30 Tagen?|April|
+Welches kleine Insekt baut im Wald Hügel aus Nadeln und Zweigen?|Ameise|Sie kann ein Vielfaches ihres eigenen Gewichts tragen.
+Mit welchem Organ sehen wir?|Auge|
+Wie nennt man alle Buchstaben von A bis Z zusammen?|Alphabet|Der Name kommt von den griechischen Buchstaben Alpha und Beta.
+Wie heißt ein Glasbecken, in dem man Zierfische hält?|Aquarium|
+Welcher Ozean liegt zwischen Europa und Nordamerika?|Atlantik|
+In welchem Gebirge liegt der Mont Blanc?|Alpen|
+Wie nennt man in den USA einen Menschen, der ins Weltall fliegt?|Astronaut|In Russland sagt man Kosmonaut.
+Welche Stadt ist die Hauptstadt von Griechenland?|Athen|
+Wie nennt man in Deutschland die Frucht, die in Österreich Marille heißt?|Aprikose|
+Welche Stadt ist die Hauptstadt von Deutschland?|Berlin|
+Welches Nagetier fällt Bäume mit den Zähnen und baut Dämme?|Biber|
+Welches Insekt sammelt Nektar und macht daraus Honig?|Biene|
+Welche gelbe Frucht ist krumm und wächst in Büscheln?|Banane|Botanisch gesehen ist sie eine Beere.
+Zu welcher Stadt wollten Esel, Hund, Katze und Hahn im Märchen als Stadtmusikanten?|Bremen|
+Welches Bundesland hat die größte Fläche?|Bayern|
+Welcher Laubbaum hat eine auffällig weiße Rinde?|Birke|
+Welcher Laubbaum ist in deutschen Wäldern der häufigste?|Buche|
+Welches Tier ist das größte der Welt?|Blauwal|Er wird bis zu etwa 30 Meter lang.
+Welches Land ist das größte in Südamerika?|Brasilien|
+Was entsteht am Himmel kurz vor dem Donner?|Blitz|
+Was backt man aus Mehl, Wasser, Salz und Hefe oder Sauerteig?|Brot|
+Welches Tier kann seine Hautfarbe ändern und fängt Insekten mit einer langen Zunge?|Chamäleon|
+Welches englische Wort benutzen wir für ein Gerät, das rechnet und Programme ausführt?|Computer|
+In welchem Land steht die Große Mauer?|China|
+Wie nennt man eine Gruppe von Menschen, die gemeinsam mehrstimmig singt?|Chor|
+Welcher römische Feldherr ist der große Gegner in den Asterix-Comics?|Cäsar|
+Wer bringt im Zirkus mit roter Nase die Leute zum Lachen?|Clown|
+Wie nennt man einen Platz, auf dem Leute in Zelten und Wohnwagen Urlaub machen?|Campingplatz|
+Welches Nachbarland liegt nördlich von Deutschland?|Dänemark|
+Welcher Fluss fließt durch Wien?|Donau|Sie fließt durch zehn Länder, mehr als jeder andere Fluss.
+Welches Kamel hat nur einen Höcker?|Dromedar|
+Welche geometrische Figur hat genau drei Seiten?|Dreieck|
+Welches kluge Meeressäugetier verständigt sich mit Pfeif- und Klicklauten und wurde als „Flipper“ berühmt?|Delfin|
+Welches Fabelwesen kann Feuer speien?|Drache|
+Welcher Finger hat nur zwei Glieder statt drei?|Daumen|
+Wie nennt man die Riesenechsen, die vor rund 66 Millionen Jahren ausstarben?|Dinosaurier|
+Welcher Wochentag folgt auf den Montag?|Dienstag|
+Welches Wort steht für zwölf Stück?|Dutzend|
+Welcher Monat ist der letzte im Jahr?|Dezember|
+Welcher Fall antwortet auf die Frage „Wem?“?|Dativ|
+Auf welchem Planeten leben wir?|Erde|
+Welches Landtier ist das schwerste?|Elefant|
+Das Blatt welches Baums ist auf den deutschen 1-, 2- und 5-Cent-Münzen zu sehen?|Eiche|
+Welches Nagetier mit buschigem Schwanz versteckt Nüsse für den Winter?|Eichhörnchen|Viele Verstecke findet es nicht wieder. Daraus wachsen neue Bäume.
+Wie nennt man gefrorenes Wasser?|Eis|
+Welcher Bär lebt in der Arktis?|Eisbär|Unter dem weißen Fell ist seine Haut schwarz.
+Welcher Nachtvogel gilt als Zeichen der Weisheit und kann den Kopf sehr weit drehen?|Eule|
+Auf welchem Kontinent liegt Deutschland?|Europa|
+In welchem Landesteil des Vereinigten Königreichs liegt London?|England|
+Wie heißt die Währung, mit der man in Deutschland bezahlt?|Euro|
+Welche rote Sommerfrucht trägt ihre kleinen Nüsschen außen?|Erdbeere|
+Wie nennt man eine männliche Ente?|Erpel|
+Welches Tier mit langen Ohren ruft „I-A“?|Esel|
+Welcher Fluss fließt durch Dresden und Hamburg?|Elbe|
+Welches Wahrzeichen von Paris ist ein rund 330 Meter hoher Turm aus Eisen?|Eiffelturm|
+Wie heißt das Gelenk in der Mitte des Arms?|Ellenbogen|
+Welcher Schriftsteller schrieb „Momo“ und „Die unendliche Geschichte“? Gesucht ist der Nachname.|Ende|
+Welcher Junge jagt im Buch von Erich Kästner mit seinen Detektiven einen Dieb durch Berlin?|Emil|
+Welches Metall rostet und wird von Magneten angezogen?|Eisen|
+Wie lautet das deutsche Wort für das Schulfach Geografie?|Erdkunde|
+Bei welchem Naturereignis wackelt der Boden?|Erdbeben|
+Wie nennt man Mutter und Vater zusammen?|Eltern|
+Wie nennt man den Sohn des eigenen Kindes?|Enkel|
+Welches heimische Kriechtier kann bei Gefahr seinen Schwanz abwerfen?|Eidechse|
+Wie viele Spieler stehen beim Fußball zu Beginn für ein Team auf dem Feld?|Elf|
+Welcher Wasservogel quakt?|Ente|
+Welches Tier mit rötlichem Fell gilt in Fabeln als besonders schlau?|Fuchs|
+Welches Säugetier kann als einziges aktiv fliegen?|Fledermaus|
+In welchem Land liegt Paris?|Frankreich|
+Bei welcher Sportart gibt es Eckstoß, Abseits und Elfmeter?|Fußball|
+Welcher Monat ist der kürzeste?|Februar|
+Welches Tier wird aus einer Kaulquappe und hüpft, statt zu kriechen?|Frosch|
+Welches nordische Land hat die Hauptstadt Helsinki?|Finnland|
+Welcher rosa Vogel steht oft auf einem Bein?|Flamingo|Die Farbe kommt aus seiner Nahrung.
+Welche Jahreszeit folgt auf den Winter?|Frühling|
+Woraus besteht das Kleid eines Vogels?|Federn|
+Welches Instrument spielt der Rattenfänger von Hameln?|Flöte|
+An welchem Körperteil sitzen die Zehen?|Fuß|
+Welches Tier hat den längsten Hals?|Giraffe|Trotzdem hat sie wie wir nur sieben Halswirbel.
+Welches Zupfinstrument hat meist sechs Saiten?|Gitarre|
+Welches gelb glänzende Edelmetall steht für den ersten Platz?|Gold|
+In welchem Land fanden die Olympischen Spiele der Antike statt?|Griechenland|
+Mit welchem deutschen Wort bezeichnet man die Violine noch?|Geige|
+Welche Insel ist die größte der Welt?|Grönland|
+Welche Brüder sammelten Märchen wie „Hänsel und Gretel“? Gesucht ist der Nachname.|Grimm|
+Mit welchem Organ denken wir?|Gehirn|
+Welches grüne Gemüse gehört in Tsatsiki?|Gurke|
+Welcher Vogel wird traditionell am Martinstag gegessen?|Gans|
+In welcher Einheit misst man Winkel?|Grad|
+Wie nennt man eine große Eismasse, die langsam durchs Gebirge fließt?|Gletscher|
+Wie nennt man ein Unwetter mit Blitz und Donner?|Gewitter|
+In welcher deutschen Stadt steht die Elbphilharmonie?|Hamburg|
+Welches Organ pumpt das Blut durch den Körper?|Herz|
+Was stellen Bienen aus Nektar her?|Honig|
+Welches Haustier stammt vom Wolf ab?|Hund|
+Welches kleine Haustier stopft sich Futter in die Backentaschen?|Hamster|
+In welcher Jahreszeit werfen Laubbäume ihre Blätter ab?|Herbst|
+Welcher Raubfisch ist an seiner dreieckigen Rückenflosse zu erkennen?|Hai|
+Wer wohnt im Märchen „Hänsel und Gretel“ im Lebkuchenhaus?|Hexe|
+Welches Tier verliert im Märchen den Wettlauf gegen den Igel?|Hase|
+Mit welchem Wort bezeichnet man 50 Prozent von etwas?|Hälfte|
+In welchem Bundesland liegt Frankfurt am Main?|Hessen|
+Mit welchem Werkzeug schlägt man Nägel in die Wand?|Hammer|
+In welchem Gebirge liegt der Mount Everest?|Himalaya|
+Wie nennt man die Schriftzeichen der alten Ägypter?|Hieroglyphen|
+Welches heimische Tier rollt sich bei Gefahr zu einer Stachelkugel zusammen?|Igel|
+Wie heißt ein rundes Haus aus Schneeblöcken?|Iglu|
+Welches Land sieht auf der Karte aus wie ein Stiefel?|Italien|
+Wie nennt man ein Stück Land, das ganz von Wasser umgeben ist?|Insel|
+In welchem Land steht das Taj Mahal?|Indien|
+Zu welcher Tiergruppe gehören Käfer, Fliegen und Schmetterlinge?|Insekten|
+Welches Volk baute Machu Picchu in den Anden?|Inka|
+Welches Land heißt auch „Grüne Insel“ und hat die Hauptstadt Dublin?|Irland|
+Wie heißt das weltweite Netz, das Computer miteinander verbindet?|Internet|
+Welches nordische Land ist bekannt für Geysire und Vulkane?|Island|
+Wie nennt man Flöte, Geige und Trommel mit einem Oberbegriff?|Instrumente|
+Welches Wort bedeutet dasselbe wie „Einfall“?|Idee|
+Wie heißt die Religion, deren Gläubige in der Moschee beten?|Islam|
+Wie nennt man die scharfe asiatische Knolle, die man gern in Tee gibt?|Ingwer|
+Welcher Monat ist der erste im Jahr?|Januar|
+Welcher Planet ist der größte in unserem Sonnensystem?|Jupiter|
+In welchem Land liegt Tokio?|Japan|
+Welches säuerliche Milchprodukt entsteht mithilfe von Bakterien und wird oft mit Früchten gegessen?|Joghurt|
+Welcher Kampfsport aus Japan heißt übersetzt „sanfter Weg“?|Judo|
+Welche gefleckte Raubkatze ist die größte in Amerika?|Jaguar|
+Welcher Monat ist der siebte im Jahr?|Juli|
+Welches australische Tier trägt sein Junges im Beutel und springt auf den Hinterbeinen?|Känguru|
+Welche Schachfigur darf man nicht verlieren?|König|
+Welcher Seefahrer erreichte 1492 Amerika? Gesucht ist der Nachname.|Kolumbus|Er glaubte, in Indien gelandet zu sein.
+Welches Gerät zeigt mit einer Nadel die Himmelsrichtung an?|Kompass|
+Welche stachelige Pflanze speichert Wasser und wächst in der Wüste?|Kaktus|
+Welches Reptil taucht oft als Gegner im Kasperletheater auf?|Krokodil|
+Aus welcher Knolle macht man Pommes frites?|Kartoffel|
+In welcher Stadt steht der berühmte gotische Dom am Rhein?|Köln|
+In welchem Bauwerk in Rom kämpften Gladiatoren?|Kolosseum|
+Welches Tier ist die Mutter eines Kalbs und gibt Milch?|Kuh|
+Welche ägyptische Königin war mit Cäsar verbündet?|Kleopatra|
+Welcher flugunfähige Vogel aus Neuseeland heißt wie eine Frucht?|Kiwi|
+Welches Beuteltier frisst fast nur Eukalyptusblätter?|Koala|
+Welche geometrische Figur hat weder Ecken noch Kanten, aber einen Mittelpunkt?|Kreis|
+Aus welchen Bohnen wird Schokolade gemacht?|Kakaobohnen|
+Womit atmen Fische?|Kiemen|
+Wie heißt das heilige Buch der Muslime?|Koran|
+Welches Tier wird „König der Tiere“ genannt?|Löwe|
+Wer schrieb „Pippi Langstrumpf“? Gesucht ist der Nachname.|Lindgren|
+In welcher Stadt steht der Big Ben?|London|
+Wer veröffentlichte 1517 die 95 Thesen? Gesucht ist der Nachname.|Luther|
+Welches Tier aus den Anden ist dafür bekannt, dass es spuckt?|Lama|
+Mit welchem Organ nehmen wir Sauerstoff aus der Luft auf?|Lunge|
+Welches kleine Nachbarland Deutschlands heißt genauso wie seine Hauptstadt?|Luxemburg|
+Welches Bauwerk weist Schiffen nachts mit seinem Licht den Weg?|Leuchtturm|
+Wie nennt man Schneemassen, die einen Berg hinunterstürzen?|Lawine|
+Mit welchem Gerät zeichnet man gerade Linien?|Lineal|
+Mit welchem Gerät vergrößert ein Detektiv Spuren?|Lupe|
+Wie nennt man heißes, flüssiges Gestein, das aus einem Vulkan fließt?|Lava|Unter der Erde heißt es Magma.
+Welches schillernde Insekt mit vier Flügeln jagt gern am Teich?|Libelle|
+In welcher Einheit gibt man an, wie viel Milch in eine Packung passt?|Liter|
+Wie nennt man ein Nachschlagewerk mit alphabetisch geordneten Einträgen zu vielen Themen?|Lexikon|
+Welcher Himmelskörper umkreist die Erde?|Mond|
+Welche Stadt ist die Landeshauptstadt von Bayern?|München|
+Mit welchem Gerät, das wie ein Tier heißt, bewegt man den Zeiger am Computer?|Maus|
+Wer komponierte „Die Zauberflöte“? Gesucht ist der Nachname.|Mozart|
+Welcher Planet wird „der Rote Planet“ genannt?|Mars|
+In welchem Monat beginnt im Kalender der Frühling?|März|
+Welches Bauwerk teilte Berlin von 1961 bis 1989?|Mauer|
+Welches fast blinde Tier gräbt Gänge und wirft Erdhügel auf?|Maulwurf|
+Wie nennt man einen einbalsamierten Toten aus dem alten Ägypten?|Mumie|
+Welches Insekt ist rot mit schwarzen Punkten und gilt als Glücksbringer?|Marienkäfer|
+Welcher Gegenstand zieht Eisen an?|Magnet|
+Wie heißt das Gebetshaus der Muslime?|Moschee|
+Welcher ausgestorbene Verwandte des Elefanten hatte ein dickes Fell?|Mammut|
+Was feiert man in Deutschland am zweiten Sonntag im Mai?|Muttertag|
+Welcher Fluss mündet in Koblenz in den Rhein?|Mosel|
+Wie heißt die Zahl mit sechs Nullen?|Million|
+Wie nennt man eine Dauer von 60 Sekunden?|Minute|
+Welches große graue Tier trägt ein oder zwei Hörner auf der Schnauze?|Nashorn|
+Mit welchem Körperteil riechen wir?|Nase|
+Welcher Fluss fließt durch Ägypten?|Nil|
+In welche Himmelsrichtung zeigt die Kompassnadel?|Norden|
+In welchem Meer liegt die Insel Sylt?|Nordsee|
+Wer füllt am 6. Dezember die Stiefel?|Nikolaus|
+In welchem Nachbarland liegt Amsterdam?|Niederlande|
+Was bauen Vögel, um ihre Eier auszubrüten?|Nest|
+Welches spitze Werkzeug braucht man zum Nähen?|Nadel|
+Welcher Planet ist am weitesten von der Sonne entfernt?|Neptun|
+Wie nennt man das Flusspferd noch?|Nilpferd|
+Durch welche Zahl darf man nicht teilen?|Null|
+Wie viel ergibt 81 geteilt durch 9?|Neun|
+Welches nordische Land ist für seine Fjorde bekannt und hat die Hauptstadt Oslo?|Norwegen|
+Welcher Monat ist der elfte im Jahr?|November|
+Wie nennt man eine Wolke, die am Boden liegt?|Nebel|
+Welche Wortart schreibt man im Deutschen groß? Gesucht ist das kurze Fachwort.|Nomen|
+Wie nennt man die Tochter des eigenen Bruders?|Nichte|
+Wie nennt man den Sohn der eigenen Schwester?|Neffe|
+Mit welchem Gerät öffnet man harte Schalen von Walnüssen?|Nussknacker|
+Welche fränkische Stadt ist für ihre Lebkuchen und den Christkindlesmarkt berühmt?|Nürnberg|
+Wie heißt die Zahl unter dem Bruchstrich?|Nenner|
+Was sitzt schützend auf jeder Fingerspitze und muss regelmäßig geschnitten werden?|Nagel|
+Wie heißt die Tageszeit zwischen Mittag und Abend?|Nachmittag|
+In welchem Land wurden die „Herr der Ringe“-Filme gedreht?|Neuseeland|
+Mit welchem Körperteil hören wir?|Ohr|
+An welchem Fest sucht man bunte Eier?|Ostern|
+Welches achtarmige Meerestier heißt auch Krake?|Oktopus|Er hat drei Herzen und blaues Blut.
+In welchem Meer liegt die Insel Rügen?|Ostsee|
+Welche Frucht heißt genauso wie eine Farbe?|Orange|
+Welches große Instrument mit vielen Pfeifen steht in Kirchen?|Orgel|
+In welcher Himmelsrichtung geht die Sonne auf?|Osten|
+Aus welcher kleinen Frucht presst man ein bekanntes Speiseöl vom Mittelmeer?|Olive|
+In welchem Monat liegt der Tag der Deutschen Einheit?|Oktober|
+Wie nennt man den Bruder der Mutter?|Onkel|
+Wie nennt man eine Wasserstelle mit Pflanzen mitten in der Wüste?|Oase|
+Wie heißt der schwarz-weiße Schwertwal noch?|Orca|
+In welcher Stadt steht der Eiffelturm?|Paris|
+Welches Nachbarland liegt östlich von Deutschland und hat die Hauptstadt Warschau?|Polen|
+Welcher Vogel trägt einen „Frack“ und kann nicht fliegen, aber gut tauchen?|Pinguin|
+Welche Art von Bauwerk diente als Grab für den Pharao Cheops?|Pyramide|
+Wer steuert ein Flugzeug?|Pilot|
+Welcher bunte Vogel kann Wörter nachsprechen?|Papagei|
+Welcher Zauberschüler geht nach Hogwarts? Gesucht ist der Nachname.|Potter|
+Welcher Vogel schlägt mit seinen langen Schwanzfedern ein Rad?|Pfau|
+Wie nennt man einen Räuber auf See?|Pirat|
+Welches Gericht aus Italien ist belegter Hefeteig aus dem Ofen?|Pizza|
+Wie heißt das stärkste Mädchen der Welt mit den roten Zöpfen mit Vornamen?|Pippi|
+Welches Tier ist als Jungtier ein Fohlen und trägt einen Reiter?|Pferd|
+An welcher Pflanze wachsen Kokosnüsse?|Palme|
+Welches Schreibmaterial wird meist aus Holz hergestellt?|Papier|
+Wie heißt der größte Ozean der Welt?|Pazifik|
+Wie heißt das Fachwort für die Mehrzahl?|Plural|
+Welche Stadt ist die Hauptstadt von Italien?|Rom|
+Was sieht man am Himmel, wenn die Sonne scheint und es gleichzeitig regnet?|Regenbogen|
+Welcher Fluss fließt durch Köln und Düsseldorf?|Rhein|
+Wer trug im Mittelalter eine Rüstung und lebte oft auf einer Burg?|Ritter|
+Wie nennt man eine Maschine, die selbstständig Arbeiten erledigt?|Roboter|
+Welche Tiere ziehen den Schlitten des Weihnachtsmanns?|Rentiere|Bei ihnen tragen auch die Weibchen ein Geweih.
+Womit fliegen Astronauten ins Weltall?|Rakete|
+Welche Märchenfigur lässt ihr langes Haar aus einem Turm herab?|Rapunzel|
+Welcher große schwarze Vogel gilt als besonders schlau?|Rabe|
+Welchen Schmuck trägt man am Finger?|Ring|
+Welche Blume hat Stacheln, die viele „Dornen“ nennen?|Rose|
+Welche geometrische Form hat ein Fußballfeld?|Rechteck|
+Welches Getreide ist die Hauptzutat von Sushi?|Reis|
+Bei welcher Ampelfarbe muss man stehen bleiben?|Rot|
+Welche Märchenfigur ruft: „Ach, wie gut, dass niemand weiß …“?|Rumpelstilzchen|
+Welches Mädchen bringt der Großmutter Kuchen und Wein und trifft den Wolf?|Rotkäppchen|
+In welchem Gebäude arbeitet der Bürgermeister?|Rathaus|
+Welches Tier lockert die Erde und kommt bei nassem Wetter an die Oberfläche?|Regenwurm|
+Was schlüpft aus dem Ei eines Schmetterlings?|Raupe|
+Welche deutsche Insel ist die größte?|Rügen|
+Wie heißt der Abstand vom Mittelpunkt zum Rand eines Kreises?|Radius|
+Welches kleine, rote Wurzelgemüse schmeckt scharf und heißt fast wie das Fahrrad?|Radieschen|
+Wie nennt man die immergrünen Wälder am Amazonas?|Regenwald|
+Welches Meeressäugetier hat Flossen und liegt gern auf Sandbänken?|Robbe|
+Wie nennt man die äußere Schicht eines Baumstamms?|Rinde|
+Welches Land ist das flächenmäßig größte der Welt?|Russland|
+Um welchen Stern kreist die Erde?|Sonne|
+Welches Tier hat acht Beine und webt Netze?|Spinne|
+Welcher Planet ist berühmt für seine auffälligen Ringe?|Saturn|
+Welches Tier trägt sein Haus auf dem Rücken und kriecht auf Schleim?|Schnecke|
+In welchem Nachbarland liegen Zürich und Genf?|Schweiz|
+In welchem Land liegt Barcelona?|Spanien|
+Welcher Vogel klappert und bringt der Sage nach die Babys?|Storch|
+Bei welchem Brettspiel gibt es Dame, Läufer und Springer?|Schach|
+Aus welchem Mittelgebirge kommt die berühmte Kirschtorte?|Schwarzwald|
+Welche Stadt ist die Landeshauptstadt von Baden-Württemberg?|Stuttgart|
+Welches Insekt schlüpft aus einer Puppe und hat bunte Flügel?|Schmetterling|
+Welches Tier hat einen Panzer und kann über 100 Jahre alt werden?|Schildkröte|
+Zu welchem Vogel wird das hässliche Entlein?|Schwan|
+Welche Medaille bekommt man für den zweiten Platz?|Silber|
+Welche Wüste bedeckt fast ganz Nordafrika?|Sahara|
+Wie nennt man alle Knochen eines Körpers zusammen?|Skelett|
+Welcher Vogel ist der größte der Welt?|Strauß|
+Welche Märchenfigur lebt bei den sieben Zwergen?|Schneewittchen|
+Welcher Wochentag folgt auf den Freitag?|Samstag|
+Welche Jahreszeit ist die wärmste?|Sommer|
+Von welchem Tier bekommen wir Wolle und Lämmer?|Schaf|
+Welches weiße Gewürz ist im Meerwasser gelöst?|Salz|
+Welche Zeiteinheit ist der sechzigste Teil einer Minute?|Sekunde|
+Welcher Vogel hämmert mit dem Schnabel Löcher in Bäume?|Specht|
+Bei welchem kleinen Fisch bekommt das Männchen die Jungen?|Seepferdchen|
+Was wirft jeder Gegenstand, wenn er vom Licht angestrahlt wird?|Schatten|
+In welcher Himmelsrichtung steht bei uns mittags die Sonne?|Süden|
+Aus welchem Land kommen Pippi Langstrumpf und IKEA?|Schweden|
+Welche Raubkatze hat ein orange-schwarz gestreiftes Fell?|Tiger|
+Welches Schiff sank 1912 nach dem Zusammenstoß mit einem Eisberg?|Titanic|
+Für welche Frühlingsblume sind die Niederlande berühmt?|Tulpe|
+Aus welchem roten Gemüse macht man Ketchup?|Tomate|
+Mit welchem Gerät misst man die Temperatur?|Thermometer|
+Welches Instrument schlägt man mit Stöcken?|Trommel|
+Wie nennt man einen Verkehrsweg, der durch einen Berg führt?|Tunnel|
+Mit welchem Gerät schauen Sternwarten ins All? Gesucht ist das Fremdwort.|Teleskop|
+Bei welcher Sportart spielt man mit kleinen Schlägern an einer Platte?|Tischtennis|
+Bei welcher Sportart gibt es das Turnier in Wimbledon?|Tennis|
+Welcher Vogel gilt als Zeichen des Friedens?|Taube|
+Welches Blechblasinstrument hat meist drei Ventile und klingt hell und laut?|Trompete|
+Wie heißt die Zahl mit drei Nullen?|Tausend|
+Wie nennt man die Schwester des Vaters?|Tante|
+Welcher Nadelbaum wird in einem bekannten Weihnachtslied besungen?|Tanne|
+Womit füllt man einen Füller?|Tinte|
+In welcher Stadt steht die Porta Nigra?|Trier|Sie gilt als älteste Stadt Deutschlands.
+Welche Schachfigur steht zu Beginn in der Ecke?|Turm|
+In welches Auto steigt man ein, um sich gegen Bezahlung fahren zu lassen?|Taxi|
+Wer hat im Märchen „drei goldene Haare“?|Teufel|
+Wie nennt man die tiefe Landschaft zwischen zwei Bergen?|Tal|
+In welchem Land liegt Antalya?|Türkei|
+Wie nennt man einen gefährlichen Wirbelsturm mit einem schmalen Rüssel bis zum Boden?|Tornado|
+Welche Stadt ist die Hauptstadt von Japan?|Tokio|
+Welcher Spieler darf beim Fußball den Ball in die Hand nehmen?|Torwart|
+Welches Getränk gießt man in England gern am Nachmittag auf?|Tee|
+Mit welchem Gerät liest man die Zeit ab?|Uhr|
+Welche Eule ist die größte in Deutschland und heißt nach ihrem Ruf?|Uhu|
+Was beantragt eine Angestellte bei ihrer Firma, wenn sie zwei Wochen verreisen will?|Urlaub|
+Mit welcher Abkürzung bezeichnet man die Vereinigten Staaten von Amerika?|USA|
+Wie nennt man einen Wald, den Menschen nie verändert haben?|Urwald|
+In welcher Stadt steht das Münster, dessen Turm lange der höchste Kirchturm der Welt war?|Ulm|
+Welcher Planet liegt zwischen Saturn und Neptun?|Uranus|
+Wie nennt man ein Ä, Ö oder Ü?|Umlaut|
+Wie nennen Gärtner Pflanzen, die sie im Beet nicht haben wollen?|Unkraut|
+In welchem Land liegt Kiew?|Ukraine|
+Wie nennt man die Länge der Linie rund um eine Figur?|Umfang|
+In welchem Land liegt Budapest?|Ungarn|
+Wie nennt man einen Berg, der Lava spucken kann?|Vulkan|
+In welcher Stadt fährt man mit Gondeln durch Kanäle?|Venedig|
+Welche Schauergestalt trinkt Blut und fürchtet Knoblauch?|Vampir|
+Welcher Staat ist der kleinste der Welt?|Vatikanstadt|Er liegt mitten in Rom.
+An welchem Tag im Februar schenken sich Verliebte Blumen?|Valentinstag|
+Welche Wortart sagt, was jemand tut?|Verb|
+Welche Figur hat vier Ecken, egal wie lang die Seiten sind?|Viereck|
+Bei welcher Sportart schlägt man den Ball mit den Händen über ein hohes Netz?|Volleyball|
+Wie heißt die Mondphase, in der man die ganze runde Scheibe sieht?|Vollmond|
+Wie viele Räder hat ein normales Auto?|Vier|
+Welcher Planet ist nach der römischen Göttin der Liebe benannt?|Venus|
+Welche Stadt ist die Hauptstadt von Österreich?|Wien|
+An welchem Fest stellt man einen geschmückten Baum auf?|Weihnachten|
+Welches Tier pustet im Märchen die Häuser der drei Schweinchen um?|Wolf|
+Welche Jahreszeit ist die kälteste?|Winter|
+Wie nennt man eine sehr trockene Landschaft fast ohne Regen?|Wüste|
+Welcher Körper hat sechs gleich große quadratische Flächen?|Würfel|
+Welche Seefahrer aus dem Norden fuhren mit Drachenbooten?|Wikinger|
+Wer war der erste Präsident der USA? Gesucht ist der Nachname.|Washington|
+Welche Flüssigkeit hat die chemische Formel H₂O?|Wasser|
+In welcher Himmelsrichtung geht die Sonne unter?|Westen|
+Wie nennt man einen jungen Hund?|Welpe|
+Welches schwarz-gelbe Insekt kann mehrmals stechen und nervt beim Kuchenessen?|Wespe|
+Was gewinnt man beim Scheren von Schafen?|Wolle|
+Welcher Fluss fließt durch Bremen?|Weser|
+Mit welchem Gerät misst man das Gewicht?|Waage|
+Welcher Teil des Skeletts hält den Rücken aufrecht?|Wirbelsäule|
+Welches Tier hat schwarz-weiße Streifen?|Zebra|Jedes Streifenmuster ist einmalig.
+Mit welchem Organ schmecken wir?|Zunge|
+Was bohrt und füllt man, wenn es ein Loch durch Karies hat?|Zahn|
+Welche gelbe Frucht schmeckt besonders sauer?|Zitrone|
+Wo kann man Löwen, Affen und Pinguine in Gehegen sehen?|Zoo|
+Wo treten Akrobaten in einer Manege auf?|Zirkus|
+Welches Verkehrsmittel fährt auf Schienen von Bahnhof zu Bahnhof?|Zug|
+Welcher Berg ist der höchste in Deutschland?|Zugspitze|
+Welches Tier meckert und gibt Milch für Käse?|Ziege|
+Welches Gemüse bringt uns beim Schneiden zum Weinen?|Zwiebel|
+Mit welchem Gerät zeichnet man Kreise?|Zirkel|
+Welcher griechische Gott war der oberste und schleuderte Blitze?|Zeus|
+Wie heißt die Zahl über dem Bruchstrich?|Zähler|
+Wie nennt man zwei Geschwister, die am selben Tag geboren wurden?|Zwillinge|
+`;
+// Stufe 2: ab Klasse 8
+const STUFE2=`
+Welche Stadt ist die Hauptstadt der Türkei?|Ankara|Istanbul ist größer, aber nicht Hauptstadt.
+Welcher Fluss führt weltweit am meisten Wasser?|Amazonas|
+Wer erreichte 1911 als Erster den Südpol? Gesucht ist der Nachname.|Amundsen|
+Wie nennt man den kleinsten Baustein eines chemischen Elements?|Atom|Das griechische Wort bedeutet „unteilbar“.
+Welches Leichtmetall gewinnt man aus Bauxit?|Aluminium|
+Wie hieß die griechische Göttin der Weisheit?|Athene|
+Wie lautet das Fachwort für ein Gegensatzwort wie „heiß“ zu „kalt“?|Antonym|
+Wie heißt die größte Schlagader des Menschen?|Aorta|
+Welches Edelgas macht fast ein Prozent der Luft aus?|Argon|
+Welcher makedonische König eroberte bis zum Jahr 323 v. Chr. ein Reich bis nach Indien? Gesucht ist der Vorname.|Alexander|
+In welcher Stadt wurde Ludwig van Beethoven geboren?|Bonn|
+Welche Stadt ist Sitz der Schweizer Regierung?|Bern|
+Welche Stadt ist die Hauptstadt von Ungarn?|Budapest|
+Welche Stadt ist die Hauptstadt von Rumänien?|Bukarest|
+Welche Legierung aus Kupfer und Zinn gab einem Zeitalter den Namen?|Bronze|
+Welcher Komponist schrieb die Melodie der Europahymne? Gesucht ist der Nachname.|Beethoven|
+Wer war ab 1871 der erste deutsche Reichskanzler? Gesucht ist der Nachname.|Bismarck|
+In welchem Verfassungsorgan sind die deutschen Landesregierungen vertreten?|Bundesrat|
+Welcher See ist der tiefste der Welt?|Baikalsee|
+Wie heißt die Schrift aus tastbaren Punkten nach ihrem Erfinder?|Brailleschrift|
+Welche Stadt ist die Hauptstadt von Belgien?|Brüssel|
+Welches Halogen dient im Schwimmbad zur Desinfektion?|Chlor|
+Wie heißt der grüne Farbstoff der Blätter mit Fachnamen?|Chlorophyll|
+Welche Forscherin erhielt zwei Nobelpreise, in Physik und in Chemie? Gesucht ist der Nachname.|Curie|
+Welcher polnische Komponist ist vor allem für seine Klavierwerke berühmt?|Chopin|
+Wie heißt ein Träger der Erbinformation, von dem jede menschliche Körperzelle 46 besitzt?|Chromosom|
+Welches Metall mit dem Symbol Cr macht Oberflächen glänzend und rostfrei?|Chrom|
+Wer schrieb „Don Quijote“? Gesucht ist der Nachname.|Cervantes|
+Welches lange, schmale Land liegt an der Westküste Südamerikas und hat die Hauptstadt Santiago?|Chile|
+Welche Stadt ist die Hauptstadt von Irland?|Dublin|
+Welche Staatsform bedeutet übersetzt „Herrschaft des Volkes“?|Demokratie|
+Welcher Edelstein ist das härteste natürliche Mineral?|Diamant|Er besteht wie Bleistiftminen aus Kohlenstoff.
+Wer begründete die Evolutionstheorie mit dem Buch „Über die Entstehung der Arten“? Gesucht ist der Nachname.|Darwin|
+Wer schrieb „Oliver Twist“? Gesucht ist der Nachname.|Dickens|
+In welcher Stadt steht die Frauenkirche, die nach dem Krieg erst 2005 wieder geweiht wurde?|Dresden|
+Welche Stadt ist die Landeshauptstadt von Nordrhein-Westfalen?|Düsseldorf|
+Wie heißt die Zuckerkrankheit mit Fachnamen?|Diabetes|
+Wie nennt man ein Gespräch zwischen zwei Figuren in einem Theaterstück?|Dialog|
+Welche Herrschaftsform liegt vor, wenn eine einzelne Person ohne Kontrolle regiert und Gegner unterdrückt?|Diktatur|
+Wer entwickelte die Relativitätstheorie? Gesucht ist der Nachname.|Einstein|
+Welche Stadt ist die Hauptstadt von Schottland?|Edinburgh|
+Nach welchem Landvermesser ist der höchste Berg der Welt benannt? Gesucht ist der Nachname.|Everest|
+Welche Stadt ist die Landeshauptstadt von Thüringen?|Erfurt|
+Welcher baltische Staat hat die Hauptstadt Tallinn?|Estland|
+Wie nennt man die Entwicklung der Lebewesen über viele Generationen?|Evolution|
+Welches Elementarteilchen ist negativ geladen und umgibt den Atomkern?|Elektron|
+Welcher Fluss begrenzt mit dem Tigris das alte Mesopotamien?|Euphrat|
+Welcher Amerikaner machte 1879 die Glühlampe alltagstauglich? Gesucht ist der Nachname.|Edison|
+Wie lautet das Fremdwort für „Auswanderung“?|Emigration|
+Wie nennt man das Leben im Ausland, wenn jemand aus politischen Gründen fliehen musste?|Exil|
+Wie nennt man die Abtragung von Boden durch Wasser und Wind?|Erosion|
+Mit welchem Gerät misst ein Schiff die Wassertiefe durch Schall?|Echolot|
+Wie nennt man ein umfassendes Nachschlagewerk über das gesamte Wissen?|Enzyklopädie|
+Wie nennt man das Nachwort eines Theaterstücks oder Romans?|Epilog|
+Welches südamerikanische Land ist nach dem Äquator benannt?|Ecuador|
+Wie heißt die isländische Sammlung von Götter- und Heldensagen?|Edda|
+Wie nennt man die erzählende Literaturgattung neben Lyrik und Dramatik?|Epik|
+Welcher Teil der Staatsgewalt führt die Gesetze aus?|Exekutive|
+In welcher deutschen Stadt sitzt die Europäische Zentralbank?|Frankfurt|
+Welcher Gelehrte schließt bei Goethe einen Pakt mit dem Teufel?|Faust|
+Welches jüdische Mädchen schrieb versteckt in Amsterdam ein Tagebuch? Gesucht ist der Nachname.|Frank|
+Welche italienische Stadt am Arno gilt als Wiege der Renaissance?|Florenz|
+Wer entdeckte 1928 das Penicillin? Gesucht ist der Nachname.|Fleming|
+Wie nennt man einen versteinerten Überrest eines Lebewesens?|Fossil|
+Wer gilt als Begründer der Psychoanalyse? Gesucht ist der Nachname.|Freud|
+Wie heißt der Fruchtzucker mit Fachnamen?|Fruktose|
+Welche Temperaturskala benutzt man im Alltag in den USA?|Fahrenheit|
+Wer schrieb den „Erlkönig“? Gesucht ist der Nachname.|Goethe|
+Wer erfand um 1450 in Mainz den Buchdruck mit beweglichen Lettern? Gesucht ist der Nachname.|Gutenberg|
+Welcher Italiener entdeckte 1610 mit dem Fernrohr vier Monde des Jupiter? Gesucht ist der Nachname.|Galilei|
+Wie heißt die Verfassung der Bundesrepublik Deutschland?|Grundgesetz|
+In welcher Schweizer Stadt hat das Rote Kreuz seinen internationalen Sitz?|Genf|
+Welcher Mathematiker war auf dem Zehnmarkschein abgebildet? Gesucht ist der Nachname.|Gauß|
+Welcher Fluss ist den Hindus heilig?|Ganges|
+Wer führte Indien mit gewaltlosem Widerstand in die Unabhängigkeit? Gesucht ist der Nachname.|Gandhi|
+Welcher Fall antwortet auf die Frage „Wessen?“?|Genitiv|
+Wie heißt die Kraft, die alle Massen zueinander zieht?|Gravitation|
+Welche Stadt ist die Hauptstadt von Kuba?|Havanna|
+Welche Stadt ist die Landeshauptstadt von Niedersachsen?|Hannover|
+Welche Stadt ist die Hauptstadt von Finnland?|Helsinki|
+Welcher Feldherr zog mit Elefanten über die Alpen?|Hannibal|
+Welchem griechischen Dichter wird die „Odyssee“ zugeschrieben?|Homer|
+Mit welchem Edelgas füllt man Luftballons, damit sie schweben?|Helium|
+Welcher griechische Held musste zwölf Aufgaben lösen?|Herakles|Bei den Römern hieß er Herkules.
+Wer komponierte das „Halleluja“ im „Messias“? Gesucht ist der Nachname.|Händel|
+Auf welche japanische Stadt fiel am 6. August 1945 die erste im Krieg eingesetzte Atombombe?|Hiroshima|
+Welcher rote Farbstoff transportiert im Blut den Sauerstoff?|Hämoglobin|
+Welche Stadt liegt auf zwei Kontinenten am Bosporus?|Istanbul|
+Welche Stadt ist die Hauptstadt von Pakistan?|Islamabad|
+Wie nennt man es, wenn Geld an Wert verliert und die Preise allgemein steigen?|Inflation|
+In welchem Land liegt Bagdad?|Irak|
+In welchem Land liegt Teheran?|Iran|
+Welche Stadt ist die Landeshauptstadt von Tirol?|Innsbruck|
+Welcher Fluss mündet in Passau von Süden in die Donau?|Inn|
+Mit welchem Farbstoff werden Jeans traditionell blau gefärbt?|Indigo|
+Welche Kunstrichtung prägte Claude Monet?|Impressionismus|
+Welches Abwehrsystem des Körpers bekämpft Krankheitserreger?|Immunsystem|
+Wie heißt die Grundform des Verbs mit Fachnamen?|Infinitiv|
+Welches Land besteht aus über 17 000 Inseln, darunter Java und Bali?|Indonesien|
+Wie nennt man es, wenn jemand das Gegenteil von dem sagt, was er meint?|Ironie|
+Welches Hormon senkt den Blutzucker?|Insulin|
+Welche Sagengestalt flog mit Wachsflügeln zu nah an die Sonne?|Ikarus|
+Wie nennt man die Befehlsform des Verbs?|Imperativ|
+In welcher Stadt steht die Klagemauer?|Jerusalem|
+Welches Erdzeitalter liegt zwischen Trias und Kreide?|Jura|
+In welchem Land liegt die Felsenstadt Petra?|Jordanien|
+Welche Religion hat die Tora als heilige Schrift?|Judentum|
+Welcher Teil der Staatsgewalt spricht Recht? Gesucht ist das Fachwort.|Judikative|
+Welche Stadt ist die Hauptstadt der Ukraine?|Kiew|
+Welcher Astronom lehrte, dass sich die Erde um die Sonne dreht, und starb 1543?|Kopernikus|
+Welche Stadt ist die Hauptstadt von Dänemark?|Kopenhagen|
+Gegen welche Stadt führte Rom die Punischen Kriege?|Karthago|
+Wer schrieb „Die Verwandlung“, in der Gregor Samsa als Ungeziefer erwacht? Gesucht ist der Nachname.|Kafka|
+Aus welchem rötlichen Metall sind die meisten Stromkabel?|Kupfer|
+Welche Stadt ist die Landeshauptstadt von Schleswig-Holstein?|Kiel|
+Welcher Philosoph aus Königsberg formulierte den kategorischen Imperativ? Gesucht ist der Nachname.|Kant|
+Welcher Berg ist der höchste Afrikas?|Kilimandscharo|
+In welchem Land liegt Ottawa?|Kanada|
+Wie heißt das Fachwort für Bindewörter wie „und“, „weil“ oder „aber“?|Konjunktion|
+Welche Stadt ist die Hauptstadt von Portugal?|Lissabon|
+Welches Organ baut Alkohol und Giftstoffe ab?|Leber|
+In welcher Stadt begannen 1989 die großen Montagsdemonstrationen?|Leipzig|
+Welcher US-Präsident regierte während des Amerikanischen Bürgerkriegs? Gesucht ist der Nachname.|Lincoln|
+In welchem Museum hängt die Mona Lisa?|Louvre|
+Zu welcher Literaturgattung gehören Gedichte?|Lyrik|
+Welcher baltische Staat hat die Hauptstadt Vilnius?|Litauen|
+Welcher baltische Staat hat die Hauptstadt Riga?|Lettland|
+Wer schrieb „Nathan der Weise“? Gesucht ist der Nachname.|Lessing|
+Welcher Teil der Staatsgewalt beschließt die Gesetze?|Legislative|
+Welches Metall ist das leichteste und steckt in Handy-Akkus?|Lithium|
+Welche Stadt ist die Hauptstadt von Peru?|Lima|
+Welche lila blühende Duftpflanze prägt die Felder der Provence?|Lavendel|
+Welche Stadt ist die Hauptstadt von Spanien?|Madrid|
+Welche Stadt ist die Hauptstadt von Russland?|Moskau|
+Welcher Fluss mündet bei New Orleans in den Golf von Mexiko?|Mississippi|
+Welcher Planet ist der Sonne am nächsten?|Merkur|
+Wer malte die Decke der Sixtinischen Kapelle aus?|Michelangelo|
+Unter wessen Führung begann 1519 die erste Weltumsegelung? Gesucht ist der Nachname.|Magellan|Er selbst starb unterwegs auf den Philippinen.
+Wer war die erste Bundeskanzlerin Deutschlands? Gesucht ist der Nachname.|Merkel|
+Welche Stadt ist die Landeshauptstadt von Rheinland-Pfalz?|Mainz|
+Wie nennt man ein sprachliches Bild wie „Wüstenschiff“ für ein Kamel?|Metapher|
+Wer wurde 1994 der erste schwarze Präsident Südafrikas? Gesucht ist der Nachname.|Mandela|
+Welche Stadt ist die Landeshauptstadt von Sachsen-Anhalt?|Magdeburg|
+Welche Staatsform hat einen König oder eine Königin an der Spitze?|Monarchie|
+Wer verlor 1815 die Schlacht bei Waterloo?|Napoleon|
+Wer formulierte das Gesetz der Schwerkraft, der Legende nach wegen eines Apfels? Gesucht ist der Nachname.|Newton|
+Welches paarige Organ filtert das Blut und bildet Urin?|Niere|
+Welche Stadt ist die Hauptstadt von Kenia?|Nairobi|
+Wie heißt der zuckerhaltige Saft, mit dem Blüten Insekten anlocken?|Nektar|
+Welcher Singvogel ist berühmt dafür, dass er auch im Dunkeln singt?|Nachtigall|
+Wer erfand das Dynamit und stiftete einen berühmten Preis? Gesucht ist der Nachname.|Nobel|
+Welche italienische Großstadt liegt am Fuß des Vesuvs?|Neapel|
+Welcher Fall antwortet auf die Frage „Wer oder was?“?|Nominativ|
+Welches Land hat die meisten Einwohner in Afrika?|Nigeria|
+Welches Teilchen im Atomkern hat keine elektrische Ladung?|Neutron|
+Von welcher ägyptischen Königin steht eine berühmte Büste in Berlin?|Nofretete|
+Welcher Stoff im Tabak macht süchtig?|Nikotin|
+In welchem Land liegt Kathmandu?|Nepal|
+Welches Metall in Modeschmuck löst besonders häufig Allergien aus?|Nickel|
+Unter welchem Kaiser brannte im Jahr 64 die Stadt Rom?|Nero|
+Welche Menschenart wurde 1856 in einem Tal bei Düsseldorf entdeckt?|Neandertaler|
+In welcher französischen Region landeten die Alliierten am 6. Juni 1944?|Normandie|
+Welche Stadt ist die Hauptstadt von Norwegen?|Oslo|
+Welche Stadt ist die Hauptstadt von Kanada?|Ottawa|
+Wie nennt man ein Bühnenwerk, in dem fast alles gesungen wird?|Oper|
+Welches Gas schützt uns in großer Höhe vor UV-Strahlung?|Ozon|
+Welcher griechische Held irrte nach dem Trojanischen Krieg zehn Jahre umher?|Odysseus|
+Welche englische Stadt hat die älteste Universität des Landes?|Oxford|
+Wie nennt man die Wanderung von Wasser durch eine halbdurchlässige Membran?|Osmose|
+Welcher Fluss bildet mit der Neiße die Grenze zwischen Deutschland und Polen?|Oder|
+Auf welchem Berg wohnten die griechischen Götter?|Olymp|
+Wer war der erste schwarze Präsident der USA? Gesucht ist der Nachname.|Obama|
+Welche Stadt ist die Hauptstadt von Tschechien?|Prag|
+Wer malte „Guernica“? Gesucht ist der Nachname.|Picasso|
+Welcher Himmelskörper verlor 2006 seinen Rang als Planet?|Pluto|
+In welchem Land liegt Lissabon?|Portugal|
+Welche Stadt ist die Landeshauptstadt von Brandenburg?|Potsdam|
+Welcher Philosoph war Schüler des Sokrates und schrieb das Höhlengleichnis?|Platon|
+In welchem Land liegt Machu Picchu?|Peru|
+Nach wem ist der Satz a² + b² = c² benannt?|Pythagoras|
+Welche römische Stadt wurde im Jahr 79 vom Vesuv verschüttet?|Pompeji|
+Welche Stadt ist die Hauptstadt von China?|Peking|
+Welches Teilchen im Atomkern ist positiv geladen?|Proton|
+Welche Stadt ist die Hauptstadt von Island?|Reykjavik|
+Wer malte „Die Nachtwache“?|Rembrandt|
+Wer entdeckte 1895 die X-Strahlen? Gesucht ist der Nachname.|Röntgen|
+Welche Stadt ist die Hauptstadt von Lettland?|Riga|
+Welche kirchliche Bewegung löste Martin Luther aus?|Reformation|
+Welche Epoche nach dem Mittelalter bedeutet übersetzt „Wiedergeburt“?|Renaissance|
+Wie nennt man einen gewaltsamen Umsturz wie 1789 in Frankreich?|Revolution|
+Welcher Fluss fließt durch den Genfer See nach Lyon?|Rhone|
+In welchem Gebäude tagt der Deutsche Bundestag?|Reichstag|
+Wer gründete der Sage nach mit seinem Zwillingsbruder Rom und tötete ihn?|Romulus|
+Welchen Fluss überschritt Cäsar im Jahr 49 v. Chr. mit den Worten „Der Würfel ist gefallen“?|Rubikon|
+Welcher Edelstein ist rot und gehört wie der Saphir zu den Korunden?|Rubin|
+Welche Staatsform hat kein gekröntes, sondern meist ein gewähltes Oberhaupt?|Republik|
+In welchem Land liegt Transsilvanien, die Heimat von Graf Dracula?|Rumänien|
+Zu welcher Tierklasse gehören Schlangen, Schildkröten und Krokodile?|Reptilien|
+Wie heißt die Netzhaut des Auges mit Fachnamen?|Retina|
+Wer schrieb „Romeo und Julia“? Gesucht ist der Nachname.|Shakespeare|
+Wer schrieb „Die Räuber“ und „Wilhelm Tell“? Gesucht ist der Nachname.|Schiller|
+Welches Gas brauchen wir zum Atmen und Feuer zum Brennen?|Sauerstoff|
+Aus welchem Gas besteht die Luft zu etwa 78 Prozent?|Stickstoff|
+Welcher Philosoph musste den Schierlingsbecher trinken?|Sokrates|
+Welche Stadt ist die Hauptstadt von Schweden?|Stockholm|
+Welcher Fluss fließt am Berliner Reichstagsgebäude vorbei?|Spree|
+Welche griechische Stadt war Athens Gegner und für strenge Kriegererziehung bekannt?|Sparta|
+Welche Stadt ist die Landeshauptstadt des Saarlands?|Saarbrücken|
+Welche Stadt ist die Landeshauptstadt von Mecklenburg-Vorpommern?|Schwerin|
+Wie heißt das Fachwort für die Einzahl?|Singular|
+Wie heißt das jüdische Gotteshaus?|Synagoge|
+Wie nennt man Wörter mit gleicher Bedeutung wie „Samstag“ und „Sonnabend“ in der Einzahl?|Synonym|
+Auf welcher Insel liegt der Vulkan Ätna?|Sizilien|
+Mit welchem Gerät zeichnet man Erdbeben auf?|Seismograf|
+Wie nennt man eine Kunstform, die Missstände durch Spott und Übertreibung kritisiert?|Satire|
+Welcher Fluss fließt durch Paris?|Seine|
+Wie nennt man das Zusammenleben zweier Arten zum beiderseitigen Nutzen?|Symbiose|
+Welches Halbmetall ist der wichtigste Rohstoff für Computerchips?|Silizium|
+Welcher Fluss fließt durch London?|Themse|
+Welche Stadt eroberten die Griechen der Sage nach mit einem hölzernen Pferd?|Troja|
+Welcher Schweizer Sagenheld schoss einen Apfel vom Kopf seines Sohnes? Gesucht ist der Nachname.|Tell|
+Wie nennt man die baumlose Kältesteppe im hohen Norden?|Tundra|
+Aus welchem Hochland stammt der Dalai Lama?|Tibet|
+Welche Stadt ist die Hauptstadt von Albanien?|Tirana|
+In welchem Land liegt Bangkok?|Thailand|
+In welchem Land liegt Prag?|Tschechien|
+Welcher Pharao wurde durch sein 1922 entdecktes Grab weltberühmt?|Tutanchamun|
+Wie nennt man eine Riesenwelle, die durch ein Seebeben entsteht?|Tsunami|
+Welches Wort bezeichnet die Achtung vor anderen Meinungen und Lebensweisen?|Toleranz|
+Wie heißen die fünf Bücher Mose im Judentum?|Tora|
+Welches Erdzeitalter kam vor dem Jura?|Trias|
+Welches leichte, sehr feste Metall mit dem Symbol Ti nutzt man für künstliche Hüftgelenke?|Titan|
+Wie nennt man das Drama mit traurigem Ausgang, das Gegenstück zur Komödie?|Tragödie|
+Wie nennt man die Klimazone rund um den Äquator?|Tropen|
+Welches radioaktive Metall dient als Brennstoff in Kernkraftwerken?|Uran|
+Mit welchem Ereignis begann vor rund 13,8 Milliarden Jahren das Universum?|Urknall|
+Wie lautet die Abkürzung für die Vereinten Nationen im Deutschen meist?|UNO|
+Welches Gebirge trennt Europa von Asien?|Ural|
+Wie nennt man die Vorstellung einer idealen, aber nicht wirklichen Gesellschaft?|Utopie|
+In welchem Land liegt Montevideo?|Uruguay|Es war 1930 der erste Fußballweltmeister.
+Mit welcher Technik orten Fledermäuse Beute und sehen Ärzte ungeborene Babys?|Ultraschall|
+Welche Organisation verleiht den Titel „Welterbe“?|UNESCO|
+Welches Fremdwort steht für den gesamten Weltraum mit allen Galaxien?|Universum|
+Welcher Vulkan verschüttete Pompeji?|Vesuv|
+In welchem Schloss lebte der Sonnenkönig Ludwig XIV.?|Versailles|
+Zu welcher Stoffgruppe gehören A, B12, C und D?|Vitamine|
+Wie nennt man einen luftleeren Raum?|Vakuum|
+Welche Krankheitserreger lösen die Grippe aus und lassen sich nicht mit Antibiotika bekämpfen?|Viren|
+Wie heißt ein Blutgefäß, das Blut zum Herzen zurückführt?|Vene|
+Wer komponierte „Die vier Jahreszeiten“? Gesucht ist der Nachname.|Vivaldi|
+In welchem Land liegt Hanoi?|Vietnam|
+Wer komponierte die Opern „Aida“ und „Nabucco“? Gesucht ist der Nachname.|Verdi|
+Welche Einheit gibt die elektrische Spannung an?|Volt|
+Welche Stadt ist die Hauptstadt von Polen?|Warschau|
+Welches Gas ist das leichteste chemische Element?|Wasserstoff|
+Wer komponierte den „Ring des Nibelungen“? Gesucht ist der Nachname.|Wagner|
+Nach welcher Stadt ist die erste deutsche Republik benannt?|Weimar|
+Auf welcher Burg übersetzte Luther das Neue Testament?|Wartburg|
+In welcher Einheit misst man elektrische Leistung?|Watt|
+Welches Metall hat den höchsten Schmelzpunkt und steckte im Glühfaden alter Lampen?|Wolfram|
+In welcher Stadt soll Luther seine Thesen an die Kirchentür geschlagen haben?|Wittenberg|
+Welche Stadt ist die Landeshauptstadt von Hessen?|Wiesbaden|
+Welcher Fluss ist der längste in Europa?|Wolga|
+Welche Stadt ist die größte der Schweiz?|Zürich|
+Mit welchem Metall schützt man Eisen vor Rost, etwa bei Dachrinnen und Eimern?|Zink|
+Wie heißt der kleinste lebende Baustein aller Lebewesen?|Zelle|
+Welchen Titel trugen die russischen Herrscher bis 1917?|Zar|
+Welche geteilte Mittelmeerinsel hat die Hauptstadt Nikosia?|Zypern|
+Wie nennt man es, wenn ein Staat Texte und Bilder kontrolliert und verbietet?|Zensur|
+Was zahlt man zusätzlich zurück, wenn man sich bei der Bank Geld leiht?|Zinsen|
+Welche Stadt ist die Hauptstadt von Kroatien?|Zagreb|
+Wie heißt der Punkt am Himmel genau senkrecht über uns?|Zenit|
+`;
+// Codewort|Hinweis|Stufe
+const WOERTER=`
+DRACHE|Ein Fabelwesen|1
+PIRAT|Eine Person auf See|1
+TIGER|Ein Tier|1
+ZEBRA|Ein Tier|1
+HAMSTER|Ein Tier|1
+ELEFANT|Ein Tier|1
+PINGUIN|Ein Tier|1
+DELFIN|Ein Tier|1
+GIRAFFE|Ein Tier|1
+KROKODIL|Ein Tier|1
+PAPAGEI|Ein Tier|1
+SPINNE|Ein Tier|1
+LIBELLE|Ein Tier|1
+SCHLANGE|Ein Tier|1
+EIDECHSE|Ein Tier|1
+AMEISE|Ein Tier|1
+BANANE|Etwas zu essen|1
+TOMATE|Etwas zu essen|1
+ORANGE|Etwas zu essen|1
+MELONE|Etwas zu essen|1
+KIRSCHE|Etwas zu essen|1
+NUDELN|Etwas zu essen|1
+WAFFEL|Etwas zu essen|1
+BREZEL|Etwas zu essen|1
+ERDBEERE|Etwas zu essen|1
+PIZZA|Etwas zu essen|1
+SCHULE|Ein Ort|1
+BAHNHOF|Ein Ort|1
+THEATER|Ein Ort|1
+MUSEUM|Ein Ort|1
+STRAND|Ein Ort|1
+INSEL|Ein Ort|1
+RATHAUS|Ein Ort|1
+GARTEN|Ein Ort|1
+KELLER|Ein Ort|1
+STADION|Ein Ort|1
+LINEAL|Etwas für die Schule|1
+TAFEL|Etwas für die Schule|1
+KREIDE|Etwas für die Schule|1
+SCHERE|Etwas für die Schule|1
+PINSEL|Etwas für die Schule|1
+ZEUGNIS|Etwas aus der Schule|1
+RUCKSACK|Etwas zum Tragen|1
+KOFFER|Etwas zum Tragen|1
+STIEFEL|Etwas zum Anziehen|1
+JACKE|Etwas zum Anziehen|1
+SOCKEN|Etwas zum Anziehen|1
+KRONE|Etwas für den Kopf|1
+BRILLE|Etwas für den Kopf|1
+FAHRRAD|Ein Fahrzeug|1
+TRAKTOR|Ein Fahrzeug|1
+RAKETE|Ein Fahrzeug|1
+SCHIFF|Ein Fahrzeug|1
+ROLLER|Ein Fahrzeug|1
+TENNIS|Eine Sportart|1
+HANDBALL|Eine Sportart|1
+SURFEN|Eine Sportart|1
+TURNEN|Eine Sportart|1
+KLETTERN|Eine Sportart|1
+KLAVIER|Ein Musikinstrument|1
+GITARRE|Ein Musikinstrument|1
+TROMMEL|Ein Musikinstrument|1
+GEIGE|Ein Musikinstrument|1
+LEHRER|Ein Beruf|1
+POLIZIST|Ein Beruf|1
+PILOT|Ein Beruf|1
+DETEKTIV|Ein Beruf|1
+FRISEUR|Ein Beruf|1
+SOMMER|Etwas im Kalender|1
+WINTER|Etwas im Kalender|1
+OSTERN|Etwas im Kalender|1
+AUGUST|Etwas im Kalender|1
+FREITAG|Etwas im Kalender|1
+FERIEN|Etwas im Kalender|1
+REGEN|Etwas vom Wetter|1
+GEWITTER|Etwas vom Wetter|1
+STURM|Etwas vom Wetter|1
+WOLKE|Etwas vom Wetter|1
+VULKAN|Etwas in der Natur|1
+KAKTUS|Etwas in der Natur|1
+GEBIRGE|Etwas in der Natur|1
+WIESE|Etwas in der Natur|1
+PLANET|Etwas im Weltraum|1
+KOMET|Etwas im Weltraum|1
+SATURN|Etwas im Weltraum|1
+JUPITER|Etwas im Weltraum|1
+SCHATZ|Etwas, das man finden will|1
+RITTER|Eine Person aus dem Mittelalter|1
+FAMILIE|Eine Gruppe von Menschen|1
+FREUNDE|Eine Gruppe von Menschen|1
+GESPENST|Etwas zum Gruseln|1
+VAMPIR|Etwas zum Gruseln|1
+KALENDER|Etwas an der Wand|1
+SPIEGEL|Etwas an der Wand|1
+LAMPE|Etwas im Zimmer|1
+FENSTER|Etwas im Zimmer|1
+TEPPICH|Etwas im Zimmer|1
+DIAMANT|Etwas Wertvolles|1
+FREIHEIT|Ein abstrakter Begriff|2
+TOLERANZ|Ein abstrakter Begriff|2
+ZUKUNFT|Ein abstrakter Begriff|2
+HUMOR|Ein abstrakter Begriff|2
+WAHRHEIT|Ein abstrakter Begriff|2
+FRIEDEN|Ein abstrakter Begriff|2
+VERNUNFT|Ein abstrakter Begriff|2
+IRONIE|Ein Begriff aus dem Deutschunterricht|2
+METAPHER|Ein Begriff aus dem Deutschunterricht|2
+BALLADE|Ein Begriff aus dem Deutschunterricht|2
+NOVELLE|Ein Begriff aus dem Deutschunterricht|2
+WAHLEN|Ein Begriff aus der Politik|2
+MINISTER|Ein Begriff aus der Politik|2
+VERTRAG|Ein Begriff aus der Politik|2
+EUROPA|Ein Begriff aus der Politik|2
+ANTIKE|Ein Begriff aus der Geschichte|2
+KAISER|Ein Begriff aus der Geschichte|2
+PHARAO|Ein Begriff aus der Geschichte|2
+HANSE|Ein Begriff aus der Geschichte|2
+BAROCK|Ein Begriff aus der Geschichte|2
+WINKEL|Ein Begriff aus der Mathematik|2
+PRODUKT|Ein Begriff aus der Mathematik|2
+PROZENT|Ein Begriff aus der Mathematik|2
+VOLUMEN|Ein Begriff aus der Mathematik|2
+ATOMKERN|Ein Begriff aus der Naturwissenschaft|2
+ENERGIE|Ein Begriff aus der Naturwissenschaft|2
+MAGNET|Ein Begriff aus der Naturwissenschaft|2
+KRISTALL|Ein Begriff aus der Naturwissenschaft|2
+LISSABON|Eine Hauptstadt|2
+WARSCHAU|Eine Hauptstadt|2
+HELSINKI|Eine Hauptstadt|2
+DUBLIN|Eine Hauptstadt|2
+MADRID|Eine Hauptstadt|2
+ISLAND|Ein Land|2
+KANADA|Ein Land|2
+NORWEGEN|Ein Land|2
+PORTUGAL|Ein Land|2
+VIETNAM|Ein Land|2
+`;
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('tresorknacker.'+k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('tresorknacker.'+k,JSON.stringify(v))}catch(e){}};
+const zeilen=t=>t.trim().split('\n').map(l=>l.split('|'));
+const FRAGEN=[...zeilen(STUFE1).map(p=>({f:p[0],a:p[1],z:p[2],s:1})),...zeilen(STUFE2).map(p=>({f:p[0],a:p[1],z:p[2],s:2}))];
+const WORTE=zeilen(WOERTER).map(p=>({w:p[0],h:p[1],s:+p[2]}));
+const LAENGEN={kurz:[5,6],lang:[7,8]};
+const FALSCH=2;
+let cfg=Object.assign({teams:4,names:[],stufe:1,laenge:'kurz',misch:false,tresore:3,zeit:45},load('cfg',{}));
+let eigene=load('eigene',''), used=new Set(load('used',[])), g=load('spiel',null), tick=null;
+
+const zufall=a=>a[Math.random()*a.length|0];
+const mische=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const initial=a=>a[0].toUpperCase();
+const enthaelt=(text,wort)=>text.toLowerCase().includes(wort.toLowerCase());
+
+function eigeneFragen(){
+  const ok=[],bad=[];
+  eigene.split('\n').forEach((l,i)=>{ if(!l.trim())return;
+    const p=l.split('|').map(s=>s.trim());
+    if(p[0]&&p[1]&&/^[a-z]/i.test(p[1])) ok.push({f:p[0],a:p[1],z:p[2]||'',s:0}); else bad.push(i+1);
+  });
+  return {ok,bad};
+}
+// Bei "ab Klasse 8" überwiegen die schwereren Einträge, leichte bleiben als Verschnaufpause dabei
+const nachStufe=l=>{ if(cfg.stufe===1)return l.filter(x=>x.s<2); const s=Math.random()<.7?2:1, t=l.filter(x=>x.s===s); return t.length?t:l; };
+
+function zieheFrage(b,wort,schon,tabu){
+  // Keine Frage darf das Codewort oder eine andere Antwort dieses Tresors verraten
+  const passt=q=>initial(q.a)===b&&q.f!==tabu&&!enthaelt(q.f,wort)&&q.a.toLowerCase()!==wort.toLowerCase()
+    &&!schon.some(x=>x.f===q.f||x.a.toLowerCase()===q.a.toLowerCase()||enthaelt(x.f,q.a)||enthaelt(q.f,x.a));
+  const eig=eigeneFragen().ok.filter(q=>passt(q)&&!used.has(q.f));
+  let q;
+  if(eig.length) q=zufall(eig);
+  else{
+    const alle=FRAGEN.filter(x=>passt(x)&&(cfg.stufe===2||x.s===1));
+    let frei=alle.filter(x=>!used.has(x.f));
+    if(!frei.length){ alle.forEach(x=>used.delete(x.f)); frei=alle; }
+    q=zufall(nachStufe(frei));
+  }
+  used.add(q.f); save('used',[...used]); return q;
+}
+function neuerTresor(){
+  const alle=WORTE.filter(w=>LAENGEN[cfg.laenge].includes(w.w.length)&&w.s<=cfg.stufe);
+  let frei=alle.filter(w=>!used.has(w.w));
+  if(!frei.length){ alle.forEach(w=>used.delete(w.w)); frei=alle; }
+  const w=zufall(nachStufe(frei)), n=w.w.length; used.add(w.w);
+  let pos=[...w.w].map((_,i)=>i);
+  if(cfg.misch) do pos=mische(pos); while(pos.every((p,i)=>w.w[p]===w.w[i]));
+  const fragen=[]; pos.forEach(p=>fragen.push(zieheFrage(w.w[p],w.w,fragen)));
+  g.r={wort:w.w,hinweis:w.h,pos,misch:cfg.misch,fragen,i:0,max:0,
+    tipp:g.names.map(()=>null),ok:fragen.map(()=>g.names.map(()=>false)),wortOk:g.names.map(()=>null),
+    a:0,gezeigt:-1,offen:false};
+  g.phase='frage'; uhrNeu();
+}
+const uhrNeu=()=>{g.rest=cfg.zeit;g.laeuft=false};
+// Je weniger Fragen gestellt sind, desto mehr ist das Codewort wert
+const wert=k=>g.r.fragen.length-k+1;
+const rundenPunkte=()=>g.names.map((_,t)=>{
+  const a=g.r.ok.filter(z=>z[t]).length, k=g.r.tipp[t];
+  const w=k===null||g.r.wortOk[t]===null?0:g.r.wortOk[t]?wert(k):-FALSCH;
+  return {a,w,sum:a+w};
+});
+const gesamt=()=>{const r=g.phase==='stand'?rundenPunkte():null; return g.names.map((_,t)=>g.log.reduce((s,l)=>s+l[t],0)+(r?r[t].sum:0))};
+const minus=n=>n<0?'−'+-n:String(n);
+const vz=n=>n>0?`<span class="plus">+${n}</span>`:n<0?`<span class="minus">−${-n}</span>`:'0';
+const punkteWort=n=>Math.abs(n)===1?'Punkt':'Punkte';
+
+const chip=(act,val,label,on,cls='',dis=false)=>`<button class="chip ${cls}" data-a="${act}" data-v="${esc(val)}" aria-pressed="${!!on}" ${dis?'disabled':''}>${esc(label)}</button>`;
+function start(){
+  const e=eigeneFragen();
+  app.innerHTML=`
+  <div class="card"><h2>So geht’s</h2>Jeder Tresor hat ein geheimes Codewort. Die Anfangsbuchstaben der Quizantworten ergeben dieses Wort.
+  <ol><li>Alle Teams schreiben ihre Antworten verdeckt auf einen nummerierten Zettel. Aufgelöst wird erst am Schluss.</li>
+  <li>Glaubt ein Team, das Codewort zu kennen, schreibt es das Wort verdeckt auf und meldet sich. Das geht einmal pro Tresor.</li>
+  <li>Je früher der Tipp kommt, desto mehr Punkte bringt er. Ein falsches Codewort kostet ${FALSCH} Punkte, jede richtige Antwort bringt 1 Punkt.</li></ol>
+  <p style="margin:10px 0 0"><b>Tipp für die Teams:</b> Wer eine Antwort nicht weiß, kann sie vom Codewort her erschließen.</p></div>
+  <div class="card">
+    <div class="opt"><b>Teams</b><div class="chips">${[2,3,4,5,6,7,8].map(n=>chip('teams',n,n,cfg.teams===n)).join('')}</div>
+    <div class="names">${Array.from({length:cfg.teams},(_,i)=>`<input type="text" maxlength="24" data-n="${i}" aria-label="Name von Team ${i+1}" placeholder="Team ${i+1}" value="${esc(cfg.names[i]||'')}">`).join('')}</div></div>
+    <div class="opt"><b>Schwierigkeit</b><div class="chips">${chip('stufe',1,'Leichter (ab Klasse 5)',cfg.stufe===1)}${chip('stufe',2,'Schwerer (ab Klasse 8)',cfg.stufe===2)}</div></div>
+    <div class="opt"><b>Buchstaben des Codeworts</b><div class="chips">${chip('misch',0,'In der richtigen Reihenfolge',!cfg.misch)}${chip('misch',1,'Durcheinander (kniffliger)',cfg.misch)}</div></div>
+    <div class="opt"><b>Fragen pro Tresor</b><div class="chips">${chip('laenge','kurz','5 bis 6',cfg.laenge==='kurz')}${chip('laenge','lang','7 bis 8',cfg.laenge==='lang')}</div></div>
+    <div class="opt"><b>Tresore</b><div class="chips">${[1,2,3,4,5,6].map(n=>chip('tresore',n,n,cfg.tresore===n)).join('')}</div></div>
+    <div class="opt"><b>Bedenkzeit pro Frage</b><div class="chips">${[30,45,60,90,0].map(n=>chip('zeit',n,n?n+' s':'Ohne',cfg.zeit===n)).join('')}</div></div>
+    <div class="row"><button data-a="los">Spiel starten</button>${used.size?'<button class="sec small" data-a="reset">Gespielte Fragen wieder freigeben</button>':''}</div>
+  </div>
+  <details class="card" ${start.offen?'open':''}><summary>Eigene Fragen hinzufügen</summary><p class="muted">Eine Frage pro Zeile: Frage | Antwort | Zusatzinfo. Die Zusatzinfo ist freiwillig. Die Antwort muss mit einem Buchstaben von A bis Z beginnen. Eigene Fragen kommen zuerst dran, sobald ihr Anfangsbuchstabe in ein Codewort passt. Sie bleiben nur auf diesem Gerät gespeichert.</p>
+  <textarea id="eig" aria-label="Eigene Fragen" placeholder="Wie heißt unser Schulhund? | Rudi">${esc(eigene)}</textarea>
+  <div class="row right"><span class="muted">${e.bad.length?'Nicht lesbar: Zeile '+e.bad.join(', ')+'. ':''}${e.ok.length===1?'1 eigene Frage':e.ok.length+' eigene Fragen'} gespeichert</span><button class="sec small" data-a="eigene">Speichern</button></div></details>`;
+}
+function slots(aktiv,offenBis){
+  const r=g.r;
+  return `<div class="slots" role="img" aria-label="${offenBis<0?r.wort.length+' verschlossene Buchstaben':'Bisher: '+r.fragen.slice(0,offenBis+1).map(q=>initial(q.a)).join(' ')}">${r.fragen.map((q,i)=>`<div class="slot ${i<=offenBis?'voll':''} ${i===aktiv?'on':''}">${i<=offenBis?esc(initial(q.a)):i+1}</div>`).join('')}</div>
+  <p class="hinweis">Codewort: <b>${esc(r.hinweis)}</b>, ${r.wort.length} Buchstaben${r.misch?' (durcheinander)':''}</p>`;
+}
+function frage(){
+  const r=g.r, q=r.fragen[r.i], letzte=r.i===r.fragen.length-1, w=wert(r.max);
+  app.innerHTML=`${slots(r.i,-1)}
+  <div class="q"><div class="frage">${esc(q.f)}</div><div class="unit">Frage ${r.i+1}, Antwort mit ${q.a.replace(/[^\p{L}]/gu,'').length} Buchstaben</div>
+  ${cfg.zeit?'<div class="timer" id="t" role="timer"></div>':''}</div>
+  <div class="row mid">${r.i?'<button class="sec" data-a="zurueck">Vorige Frage</button>':''}${cfg.zeit?'<button class="sec" data-a="uhr" id="uhr"></button>':''}${r.i===r.max?'<button class="sec" data-a="andere">Andere Frage</button>':''}<button data-a="vor">${letzte?'Auflösen':'Nächste Frage'}</button></div>
+  <div class="card tip"><div class="row"><h2>Codewort geknackt?</h2><span class="wert">Jetzt <span class="plus">+${w}</span> oder <span class="minus">−${FALSCH}</span></span></div>
+  <span class="muted">${letzte?'Letzte Chance: ':''}Wort verdeckt aufschreiben, melden, dann das Team hier antippen.</span>
+  <div class="chips">${g.names.map((n,t)=>{const k=r.tipp[t];return chip('tipp',t,k===null?n:`${n}: festgelegt bei Frage ${k+1}`,k!==null,'',k!==null&&k!==r.max)}).join('')}</div></div>`;
+  uhr();
+}
+function uhr(){
+  const t=$('#t'); if(!t)return;
+  t.textContent=g.rest>0?Math.floor(g.rest/60)+':'+String(g.rest%60).padStart(2,'0'):'Zeit um!';
+  t.classList.toggle('done',g.rest<=5);
+  $('#uhr').textContent=g.laeuft?'Zeit anhalten':g.rest<=0?'Zeit neu starten':g.rest<cfg.zeit?'Zeit weiterlaufen lassen':'Zeit starten';
+}
+function antworten(){
+  const r=g.r, q=r.fragen[r.a], da=r.gezeigt>=r.a, letzte=r.a===r.fragen.length-1;
+  app.innerHTML=`${slots(r.a,r.gezeigt)}
+  <div class="q"><div class="frage klein">${esc(q.f)}</div>${da?`<div class="answer"><i>${esc(q.a[0])}</i>${esc(q.a.slice(1))}</div>${q.z?`<div class="unit">${esc(q.z)}</div>`:''}`:''}</div>
+  ${da?`<div class="card"><h2>Wer hatte das?</h2><span class="muted">Teams mit richtiger Antwort antippen. Kleine Rechtschreibfehler sind erlaubt.</span><div class="chips">${g.names.map((n,t)=>chip('ok',t,n,r.ok[r.a][t],'gut')).join('')}${chip('okalle','','Alle',r.ok[r.a].every(x=>x),'gut')}</div></div>`:''}
+  <div class="row ${da?'right':'mid'}"><button class="sec" data-a="azurueck">Zurück</button>${da?`<button data-a="avor">${letzte?'Tresor öffnen':'Weiter'}</button>`:'<button data-a="zeigen">Antwort zeigen</button>'}</div>`;
+}
+const TRESOR=`<svg viewBox="0 0 200 200" aria-hidden="true"><rect x="4" y="4" width="192" height="192" rx="18" fill="#3d6466"/><rect x="24" y="24" width="152" height="152" rx="8" fill="#0c1e20"/>
+<g fill="#e9b949"><rect x="52" y="146" width="44" height="16" rx="3"/><rect x="102" y="146" width="44" height="16" rx="3"/><rect x="77" y="127" width="44" height="16" rx="3"/></g><path d="M99 52l6 17 17 6-17 6-6 17-6-17-17-6 17-6z" fill="#f3f1e7"/>
+<g class="tuer"><rect x="24" y="24" width="152" height="152" rx="8" fill="#5b8688"/><rect x="36" y="36" width="128" height="128" rx="6" fill="#4a7375"/><g class="rad"><circle cx="100" cy="100" r="34" fill="none" stroke="#e9b949" stroke-width="8"/><path d="M100 58v84M58 100h84" stroke="#e9b949" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="100" r="11" fill="#e9b949"/></g></g></svg>`;
+function wort(){
+  const r=g.r, neu=!r.offen, mit=g.names.map((_,t)=>t).filter(t=>r.tipp[t]!==null), fertig=mit.every(t=>r.wortOk[t]!==null);
+  app.innerHTML=`<div class="tresor ${neu?'neu':''}">${TRESOR}</div>
+  <div class="slots" role="img" aria-label="Codewort ${esc(r.wort)}">${[...r.wort].map(b=>`<div class="slot voll">${b}</div>`).join('')}</div>
+  <div class="card" style="margin-top:18px">${mit.length?`<h2>Welche Teams hatten das Codewort?</h2>${mit.map(t=>`<div class="urteil"><span><b>${esc(g.names[t])}</b> <span class="muted">festgelegt bei Frage ${r.tipp[t]+1}</span></span><span class="chips">${chip('wok',t+',1',`Richtig +${wert(r.tipp[t])}`,r.wortOk[t]===true,'gut')}${chip('wok',t+',0',`Falsch −${FALSCH}`,r.wortOk[t]===false,'schlecht')}</span></div>`).join('')}`:'<h2>Kein Team hat sich auf ein Codewort festgelegt.</h2>'}</div>
+  <div class="row right"><button class="sec" data-a="wzurueck">Zurück</button><button data-a="zumstand" ${fertig?'':'disabled'}>Punktestand</button></div>`;
+  r.offen=true; save('spiel',g);
+}
+const reihe=st=>st.map((_,i)=>i).sort((a,b)=>st[b]-st[a]||a-b);
+function stand(){
+  const p=rundenPunkte(), st=gesamt(), letzter=g.log.length+1>=g.tresore;
+  app.innerHTML=`<h2>Punktestand nach Tresor ${g.log.length+1}</h2>
+  <div class="tw"><table><thead><tr><th>Team</th><th class="num">Antworten</th><th class="num">Codewort</th><th class="num">Tresor ${g.log.length+1}</th><th class="num">Gesamt</th></tr></thead><tbody>${reihe(st).map(t=>`<tr><td>${esc(g.names[t])}</td><td class="num">${vz(p[t].a)}</td><td class="num">${vz(p[t].w)}</td><td class="num">${vz(p[t].sum)}</td><td class="num"><b>${minus(st[t])}</b></td></tr>`).join('')}</tbody></table></div>
+  <div class="row right"><button class="sec" data-a="korrigieren">Korrigieren</button><button data-a="weiter">${letzter?'Zur Siegerehrung':'Nächster Tresor'}</button></div>`;
+}
+function ende(){
+  const st=gesamt(), o=reihe(st), w=o.filter(i=>st[i]===st[o[0]]).map(i=>g.names[i]), n=g.log.length;
+  app.innerHTML=`<div class="q"><div class="unit">${n===1?'Nach einem Tresor':'Nach '+n+' Tresoren'}</div><div class="frage" style="color:var(--acc)">${esc(w.length>1?w.slice(0,-1).join(', ')+' und '+w[w.length-1]+' teilen sich den Sieg':w[0]+' gewinnt')}</div></div>
+  <table><tbody>${o.map(i=>`<tr><td>${st.filter(x=>x>st[i]).length+1}. ${esc(g.names[i])}</td><td class="num"><b>${minus(st[i])}</b> ${punkteWort(st[i])}</td></tr>`).join('')}</tbody></table>
+  <div class="row right"><button class="sec" data-a="start">Einstellungen</button><button data-a="los">Noch ein Spiel mit neuen Fragen</button></div>`;
+}
+function render(){
+  if(g&&(g.phase!=='frage'||!g.laeuft)||!g){ if(g)g.laeuft=false; clearInterval(tick); tick=null; }
+  save('spiel',g);
+  $('#quit').hidden=!g||g.phase==='ende';
+  $('#info').textContent=g&&g.phase!=='ende'?`Tresor ${g.log.length+1} von ${g.tresore}`:'';
+  (g?{frage,antworten,wort,stand,ende}[g.phase]:start)();
+}
+function laufen(){
+  clearInterval(tick); const ziel=Date.now()+g.rest*1000;
+  tick=setInterval(()=>{ g.rest=Math.max(0,Math.ceil((ziel-Date.now())/1000)); if(!g.rest){g.laeuft=false;clearInterval(tick);tick=null} uhr(); },250);
+}
+// Aktionen, die auf derselben Ansicht bleiben, behalten die Scrollposition
+const BLEIBT=['teams','stufe','misch','laenge','tresore','zeit','reset','eigene','tipp','ok','okalle','wok'];
+const A={
+  teams:v=>{cfg.teams=+v}, stufe:v=>{cfg.stufe=+v}, misch:v=>{cfg.misch=v==='1'}, laenge:v=>{cfg.laenge=v}, tresore:v=>{cfg.tresore=+v}, zeit:v=>{cfg.zeit=+v},
+  reset:()=>{used.clear();save('used',[])},
+  eigene:()=>{eigene=$('#eig').value;save('eigene',eigene);start.offen=true},
+  los:()=>{ g={names:Array.from({length:cfg.teams},(_,i)=>(cfg.names[i]||'').trim()||'Team '+(i+1)),tresore:cfg.tresore,log:[]}; neuerTresor(); },
+  uhr:()=>{ if(g.laeuft){g.laeuft=false;clearInterval(tick);tick=null} else{ if(g.rest<=0)g.rest=cfg.zeit; g.laeuft=true; laufen(); } uhr(); save('spiel',g); return true; },
+  andere:()=>{const r=g.r,alt=r.fragen[r.i];r.fragen[r.i]=zieheFrage(initial(alt.a),r.wort,r.fragen.filter((_,i)=>i!==r.i),alt.f);uhrNeu()},
+  zurueck:()=>{g.r.i--;uhrNeu()},
+  vor:()=>{const r=g.r; if(r.i<r.fragen.length-1){r.i++;r.max=Math.max(r.max,r.i);uhrNeu()} else{g.phase='antworten';g.laeuft=false}},
+  tipp:v=>{const r=g.r; r.tipp[v]=r.tipp[v]===null?r.max:null},
+  zeigen:()=>{g.r.gezeigt=g.r.a},
+  ok:v=>{const z=g.r.ok[g.r.a];z[v]=!z[v]},
+  okalle:()=>{const z=g.r.ok[g.r.a],alle=z.every(x=>x);z.fill(!alle)},
+  avor:()=>{const r=g.r; if(r.a<r.fragen.length-1)r.a++; else g.phase='wort'},
+  azurueck:()=>{const r=g.r; if(r.a>0)r.a--; else{g.phase='frage';uhrNeu()}},
+  wok:v=>{const[t,x]=v.split(',');g.r.wortOk[t]=x==='1'},
+  wzurueck:()=>{g.phase='antworten'}, zumstand:()=>{g.phase='stand'}, korrigieren:()=>{g.phase='wort'},
+  weiter:()=>{g.log.push(rundenPunkte().map(p=>p.sum)); if(g.log.length>=g.tresore)g.phase='ende'; else neuerTresor()},
+  start:()=>{g=null}
+};
+app.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a]'); if(!b||b.disabled)return;
+  const a=b.dataset.a, v=b.dataset.v, y=window.scrollY;
+  if(A[a](v)===true)return;
+  save('cfg',cfg); render(); window.scrollTo(0,BLEIBT.includes(a)?y:0);
+  const same=[...app.querySelectorAll('[data-a]')].find(x=>x.dataset.a===a&&x.dataset.v===v); if(same)same.focus({preventScroll:true});
+});
+app.addEventListener('input',ev=>{ if(ev.target.dataset.n!==undefined){cfg.names[ev.target.dataset.n]=ev.target.value;save('cfg',cfg)} });
+app.addEventListener('toggle',ev=>{ if(ev.target.tagName==='DETAILS')start.offen=ev.target.open },true);
+// Zweimal tippen statt Browser-Rückfrage
+let sicher=null;
+$('#quit').onclick=e=>{ const b=e.currentTarget; if(sicher){clearTimeout(sicher);sicher=null;b.textContent='Beenden';if(g.phase==='stand')g.log.push(rundenPunkte().map(p=>p.sum));if(g.log.length)g.phase='ende';else g=null;render()} else{b.textContent='Wirklich beenden?';sicher=setTimeout(()=>{sicher=null;b.textContent='Beenden'},3000)} };
+const de=document.documentElement, fs=de.requestFullscreen||de.webkitRequestFullscreen;
+if(!fs)$('#full').hidden=true;
+$('#full').onclick=()=>{ if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document); else fs.call(de); };
+if(g)g.laeuft=false;
+render();
+</script>
+</body>
+</html>
