@@ -12516,7 +12516,7 @@ function renderSetup(){
   var saved=load();
   var html='<div class="card"><h2 style="margin-top:0">So geht\'s</h2>'+
   '<p>Ein seltener Begriff erscheint. Jedes Team erfindet eine <b>glaubwürdige, aber falsche</b> Erklärung und schreibt sie auf einen Zettel. Die Lehrkraft (oder ein Teammitglied) tippt sie verdeckt ein. Danach werden alle Erklärungen zusammen mit der echten gemischt angezeigt und jedes Team tippt, welche stimmt.</p>'+
-  '<p class="muted">Punkte: <b>+2</b> für den richtigen Tipp · <b>+1</b> für jedes Team, das auf die eigene Flunkerei hereinfällt · <b>+3</b>, wenn ein Team die echte Bedeutung schon kannte.</p></div>';
+  '<p class="muted">Punkte: <b>+2</b> für den richtigen Tipp · <b>+1</b> für jedes Team, das auf die eigene Flunkerei hereinfällt · <b>+3</b>, wenn ein Team die echte Bedeutung schon kannte · <b>−1</b>, wenn ein Team die eigene Erklärung wählt.</p></div>';
   if(saved&&saved.phase&&saved.phase!=="end"){
     html+='<div class="card row"><div style="flex:1"><b>Gespeichertes Spiel gefunden</b><div class="muted">Runde '+(saved.round)+' von '+saved.rounds+' · '+saved.teams.map(function(t){return esc(t.name);}).join(", ")+'</div></div><button id="resume">Fortsetzen</button></div>';
   }
@@ -12698,11 +12698,11 @@ function voters(){var v=[];S.teams.forEach(function(t,i){if(!S.knew[i])v.push(i)
 function renderVote(){
   var vs=voters();
   var all=vs.every(function(i){return S.votes[i]!==undefined;});
-  app.innerHTML=head()+'<div class="card"><b>Welche Erklärung ist echt?</b> <span class="muted">Die eigene Erklärung kann nicht gewählt werden.</span></div>'+
+  app.innerHTML=head()+'<div class="card"><b>Welche Erklärung ist echt?</b> <span class="muted">Wer die eigene Erklärung wählt, bekommt einen Minuspunkt.</span></div>'+
   '<div class="answers" style="margin-bottom:14px">'+S.options.map(function(o,i){return '<div class="ans" style="font-size:18px;padding:10px 14px"><div class="let">'+LET[i]+'</div><div>'+esc(o.text)+'</div></div>';}).join("")+'</div>'+
   '<div class="votegrid">'+vs.map(function(ti){
     return '<div class="vrow"><div class="name">'+esc(S.teams[ti].name)+'</div>'+S.options.map(function(o,oi){
-      var own=o.author===ti;return '<button class="vbtn'+(S.votes[ti]===oi?' sel':'')+'" data-t="'+ti+'" data-o="'+oi+'" '+(own?'disabled title="eigene Erklärung"':'')+'>'+LET[oi]+'</button>';}).join("")+'</div>';}).join("")+
+      return '<button class="vbtn'+(S.votes[ti]===oi?' sel':'')+'" data-t="'+ti+'" data-o="'+oi+'">'+LET[oi]+'</button>';}).join("")+'</div>';}).join("")+
   (vs.length===0?'<p class="muted">Alle Teams kannten die Lösung, es gibt nichts abzustimmen.</p>':'')+'</div>'+
   '<div class="row right" style="margin-top:14px"><button class="sec" id="back">← Erklärungen</button><button id="go" '+(all?'':'disabled')+'>Auflösen!</button></div>';
   [].forEach.call(app.querySelectorAll(".vbtn"),function(b){b.onclick=function(){S.votes[b.getAttribute("data-t")]=+b.getAttribute("data-o");save();renderVote();};});
@@ -12715,7 +12715,7 @@ function score(){
   S.teams.forEach(function(t,i){if(S.knew[i])pts[i]+=3;});
   Object.keys(S.votes).forEach(function(ti){
     var o=S.options[S.votes[ti]];
-    if(o.author===-1)pts[ti]+=2;else if(o.author!=+ti)pts[o.author]+=1;
+    if(o.author===-1)pts[ti]+=2;else if(o.author===+ti)pts[ti]-=1;else pts[o.author]+=1;
   });
   pts.forEach(function(p,i){S.teams[i].score+=p;});
   S.last=pts;
@@ -12723,7 +12723,7 @@ function score(){
 
 function renderReveal(){
   var byOpt=S.options.map(function(){return [];});
-  Object.keys(S.votes).forEach(function(ti){byOpt[S.votes[ti]].push(S.teams[ti].name);});
+  Object.keys(S.votes).forEach(function(ti){var o=S.options[S.votes[ti]];byOpt[S.votes[ti]].push(S.teams[ti].name+(o.author===+ti?' (eigene, −1)':''));});
   var knew=S.teams.filter(function(t,i){return S.knew[i];}).map(function(t){return t.name;});
   app.innerHTML=head()+'<div class="card big" style="padding:14px"><div class="word" style="font-size:clamp(32px,6vw,64px)">'+esc(cur().w)+'</div></div>'+
   '<div class="answers">'+S.options.map(function(o,i){
@@ -12740,7 +12740,7 @@ function ranking(){return S.teams.map(function(t,i){return {name:t.name,score:t.
 function renderScore(){
   var last=S.round>=S.rounds;
   app.innerHTML=head()+'<div class="card"><h2 style="margin-top:0">Punktestand nach Runde '+S.round+'</h2><table><tr><th>Platz</th><th>Team</th><th class="num">diese Runde</th><th class="num">gesamt</th></tr>'+
-  ranking().map(function(r,i){return '<tr><td>'+(i+1)+'.</td><td>'+esc(r.name)+'</td><td class="num plus">'+(r.plus?'+'+r.plus:'')+'</td><td class="num"><b>'+r.score+'</b></td></tr>';}).join("")+'</table></div>'+
+  ranking().map(function(r,i){return '<tr><td>'+(i+1)+'.</td><td>'+esc(r.name)+'</td><td class="num plus">'+(r.plus>0?'+'+r.plus:(r.plus<0?'−'+(-r.plus):''))+'</td><td class="num"><b>'+r.score+'</b></td></tr>';}).join("")+'</table></div>'+
   '<div class="row right">'+(last?'<button id="end">Siegerehrung 🏆</button>':'<button class="sec" id="end">Spiel beenden</button><button id="go">Nächste Runde →</button>')+'</div>';
   var g=document.getElementById("go");
   if(g)g.onclick=function(){S.round++;S.entries={};S.knew={};S.options=[];S.votes={};S.last=null;S.phase="word";save();render();};
