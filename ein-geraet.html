@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flunker-Lexikon – das Bluff-Quiz</title>
+<meta name="claude:search" content="Ein Bluff-Quiz für Klassen: Teams erfinden glaubwürdige Erklärungen für seltene Begriffe, die echte Erklärung wird untergemischt und alle raten. Gespielt an einem Gerät am Beamer, mit Timer, Abstimmung und Punktestand. Ein Wort-Bluffspiel für den Vertretungsunterricht mit 227 eingebauten Begriffen.">
+<style>
+:root{--bg:#1d2340;--card:#2a3158;--ink:#f6f3ea;--muted:#aab0d0;--acc:#ffb84d;--ok:#5fd39a;--bad:#ff7a7a;--line:#3b4372}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:1.4;-webkit-text-size-adjust:100%}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:.5px}
+header h1 span{color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:18px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 20px;background:var(--acc);color:#2a1a00;font-weight:700;cursor:pointer;touch-action:manipulation}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600}
+button.small{padding:6px 12px;font-size:15px}
+button:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.right{justify-content:flex-end}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+label{display:block;font-weight:600;margin:10px 0 6px}
+input[type=number],textarea,input[type=text]{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#141933;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.muted{color:var(--muted)}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats label{display:inline-flex;gap:6px;align-items:center;font-weight:500;margin:0;background:#141933;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.big{text-align:center;padding:30px 10px}
+.word{font-size:clamp(40px,8vw,96px);font-weight:800;color:var(--acc);word-break:break-word;hyphens:auto;line-height:1.1}
+.kat{text-transform:uppercase;letter-spacing:2px;color:var(--muted);font-size:15px}
+.timer{font-size:clamp(40px,7vw,80px);font-variant-numeric:tabular-nums;font-weight:700;margin:10px 0}
+.timer.done{color:var(--bad)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.team{background:#141933;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.team .name{font-weight:700;font-size:20px}
+.status{font-size:15px}
+.status.ok{color:var(--ok)}
+.answers{display:grid;gap:12px}
+.ans{display:flex;gap:16px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 20px;font-size:clamp(20px,2.6vw,30px)}
+.ans .let{flex:0 0 auto;width:1.8em;height:1.8em;border-radius:50%;background:var(--acc);color:#2a1a00;display:flex;align-items:center;justify-content:center;font-weight:800}
+.ans.real{border-color:var(--ok);background:#1f4a3a}
+.ans.real .let{background:var(--ok)}
+.ans .meta{font-size:16px;color:var(--muted);margin-top:6px}
+.ans .meta b{color:var(--ink)}
+.votegrid{display:grid;gap:10px}
+.vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#141933;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.vrow .name{min-width:160px;font-weight:700}
+.vbtn{min-width:52px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.vbtn.sel{background:var(--acc);color:#2a1a00}
+table{width:100%;border-collapse:collapse;font-size:22px}
+td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.plus{color:var(--ok);font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(5,8,20,.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.modal .card{width:100%;max-width:640px}
+.modal textarea{min-height:150px;font-size:22px}
+.hint{font-size:15px;color:var(--muted)}
+.podium{font-size:clamp(28px,5vw,56px);font-weight:800;color:var(--acc)}
+.list{columns:2;column-gap:30px;font-size:15px}
+.list div{break-inside:avoid;margin-bottom:8px}
+@media (max-width:700px){.list{columns:1}}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;background:#fff}.list{font-size:11pt}main{max-width:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Flunker-<span>Lexikon</span></h1>
+  <button class="sec small noprint" id="fsBtn">Vollbild</button>
+  <button class="sec small noprint" id="menuBtn">Menü</button>
+</header>
+<main id="app"></main>
+
+<div class="modal" id="modal"><div class="card">
+  <div class="kat" id="mTeam"></div>
+  <h2 style="margin:6px 0 4px">Erklärung eingeben</h2>
+  <p class="hint">Nur die Person am Gerät soll den Bildschirm sehen. Der Text wird erst gemischt angezeigt.</p>
+  <textarea id="mText" placeholder="Eine erfundene, aber glaubwürdige Erklärung …"></textarea>
+  <label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="mReal"> Das Team hat die <b>echte</b> Erklärung gewusst (+3 Punkte, stimmt diese Runde nicht ab)</label>
+  <div class="row right" style="margin-top:12px">
+    <button class="sec" id="mCancel">Abbrechen</button>
+    <button id="mSave">Speichern</button>
+  </div>
+</div></div>
+
+<script>
+var FRAGEN = 
+[{"k": "Natur & Wetter", "w": "Petrichor", "a": "Der erdige Geruch, der entsteht, wenn Regen auf trockenen Boden fällt."}, {"k": "Natur & Wetter", "w": "Kaventsmann", "a": "Eine einzelne, außergewöhnlich hohe Monsterwelle auf dem offenen Meer."}, {"k": "Natur & Wetter", "w": "Fulgurit", "a": "Eine Glasröhre, die entsteht, wenn ein Blitz in Sand einschlägt und ihn schmilzt."}, {"k": "Natur & Wetter", "w": "Drumlin", "a": "Ein länglicher, stromlinienförmiger Hügel, den ein Gletscher aus Schutt geformt hat."}, {"k": "Natur & Wetter", "w": "Doline", "a": "Eine trichterförmige Senke im Boden, die entsteht, wenn Kalkgestein unterirdisch ausgewaschen wird."}, {"k": "Natur & Wetter", "w": "Fumarole", "a": "Eine Öffnung an einem Vulkan, aus der heiße Dämpfe und Gase austreten."}, {"k": "Natur & Wetter", "w": "Lahar", "a": "Ein gefährlicher Schlammstrom aus Wasser und Vulkanasche, der einen Vulkanhang hinabrast."}, {"k": "Natur & Wetter", "w": "Haboob", "a": "Ein gewaltiger Sandsturm, der wie eine Wand heranrollt, z. B. im Sudan."}, {"k": "Natur & Wetter", "w": "Bora", "a": "Ein kalter, sehr heftiger Fallwind an der Adriaküste."}, {"k": "Natur & Wetter", "w": "Nebensonne", "a": "Ein heller Lichtfleck neben der Sonne, der durch Eiskristalle in der Luft entsteht."}, {"k": "Natur & Wetter", "w": "Virga", "a": "Regen oder Schnee, der aus einer Wolke fällt, aber verdunstet, bevor er den Boden erreicht."}, {"k": "Natur & Wetter", "w": "Mammatuswolke", "a": "Eine Wolke mit beutelförmigen Ausbuchtungen an der Unterseite."}, {"k": "Natur & Wetter", "w": "Xerophyt", "a": "Eine Pflanze, die an sehr trockene Standorte angepasst ist, z. B. ein Kaktus."}, {"k": "Natur & Wetter", "w": "Epiphyt", "a": "Eine Pflanze, die auf anderen Pflanzen wächst, ohne ihnen Nährstoffe zu entziehen (Aufsitzerpflanze)."}, {"k": "Tiere", "w": "Vibrissen", "a": "Die Tasthaare von Tieren, z. B. die Schnurrhaare einer Katze."}, {"k": "Tiere", "w": "Nickhaut", "a": "Ein durchsichtiges drittes Augenlid, das viele Tiere (z. B. Vögel) seitlich über das Auge ziehen."}, {"k": "Tiere", "w": "Aye-Aye", "a": "Ein nachtaktiver Lemur aus Madagaskar mit einem extrem dünnen, langen Mittelfinger (Fingertier)."}, {"k": "Tiere", "w": "Tardigrad", "a": "Das Bärtierchen: ein winziges Tier, das sogar das Weltall überleben kann."}, {"k": "Tiere", "w": "Kakapo", "a": "Ein schwerer, flugunfähiger und nachtaktiver Papagei aus Neuseeland."}, {"k": "Tiere", "w": "Dugong", "a": "Eine Seekuh, die im Indischen Ozean und Pazifik lebt und Seegras frisst."}, {"k": "Tiere", "w": "Gerenuk", "a": "Eine Antilope mit sehr langem Hals, die sich zum Fressen auf die Hinterbeine stellt (Giraffengazelle)."}, {"k": "Tiere", "w": "Solenodon", "a": "Ein giftiges Säugetier aus der Karibik, das einer großen Spitzmaus ähnelt (Schlitzrüssler)."}, {"k": "Tiere", "w": "Widerrist", "a": "Der erhöhte Übergang vom Hals zum Rücken beim Pferd; dort misst man die Größe des Pferdes."}, {"k": "Tiere", "w": "Ambra", "a": "Eine wachsartige Substanz aus dem Darm des Pottwals, die früher für Parfüm verwendet wurde."}, {"k": "Tiere", "w": "Bezoar", "a": "Ein verhärteter Klumpen im Magen, z. B. aus verschluckten Haaren; galt früher als Gegengift."}, {"k": "Tiere", "w": "Oologie", "a": "Die Wissenschaft von den Vogeleiern."}, {"k": "Körper", "w": "Philtrum", "a": "Die kleine Rinne zwischen Nase und Oberlippe."}, {"k": "Körper", "w": "Glabella", "a": "Die glatte Stelle zwischen den Augenbrauen."}, {"k": "Körper", "w": "Lunula", "a": "Das helle, halbmondförmige Feld unten am Fingernagel."}, {"k": "Körper", "w": "Tragus", "a": "Der kleine Knorpelvorsprung vorne am Ohr, direkt vor dem Gehörgang."}, {"k": "Körper", "w": "Hallux", "a": "Der Fachbegriff für die große Zehe."}, {"k": "Körper", "w": "Thenar", "a": "Der Daumenballen."}, {"k": "Körper", "w": "Uvula", "a": "Das Gaumenzäpfchen hinten im Rachen."}, {"k": "Körper", "w": "Borborygmus", "a": "Das Knurren und Gluckern von Magen und Darm."}, {"k": "Körper", "w": "Singultus", "a": "Der Fachbegriff für Schluckauf."}, {"k": "Körper", "w": "Sternutation", "a": "Der Fachbegriff für das Niesen."}, {"k": "Körper", "w": "Oszitation", "a": "Der Fachbegriff für das Gähnen."}, {"k": "Körper", "w": "Cutis anserina", "a": "Der Fachbegriff für Gänsehaut."}, {"k": "Körper", "w": "Sphenopalatine Ganglioneuralgie", "a": "Der kurze, stechende Kopfschmerz, wenn man zu schnell Eis isst („Hirnfrost“)."}, {"k": "Sprache & Schrift", "w": "Oktothorp", "a": "Ein Name für das Rautezeichen #."}, {"k": "Sprache & Schrift", "w": "Interrobang", "a": "Ein Satzzeichen, das Fragezeichen und Ausrufezeichen in einem Zeichen vereint (‽)."}, {"k": "Sprache & Schrift", "w": "Zwiebelfisch", "a": "Ein einzelner Buchstabe, der versehentlich in einer falschen Schriftart gedruckt wurde."}, {"k": "Sprache & Schrift", "w": "Schusterjunge", "a": "Die erste Zeile eines Absatzes, die einsam ganz unten auf einer Seite steht."}, {"k": "Sprache & Schrift", "w": "Mondegreen", "a": "Ein verhörter Liedtext, z. B. „Agathe Bauer“ statt „I got the power“."}, {"k": "Sprache & Schrift", "w": "Aposiopese", "a": "Das absichtliche Abbrechen eines Satzes mitten im Gedanken, z. B. „Wenn du noch einmal …!“"}, {"k": "Sprache & Schrift", "w": "Lethologica", "a": "Der Zustand, wenn einem ein Wort auf der Zunge liegt, man aber nicht darauf kommt."}, {"k": "Sprache & Schrift", "w": "Palimpsest", "a": "Ein Pergament, dessen alter Text abgeschabt und das dann neu beschrieben wurde."}, {"k": "Sprache & Schrift", "w": "Inkunabel", "a": "Ein Buch aus der Frühzeit des Buchdrucks, gedruckt vor dem Jahr 1501 („Wiegendruck“)."}, {"k": "Sprache & Schrift", "w": "Verschlimmbesserung", "a": "Eine gut gemeinte Verbesserung, die alles nur noch schlimmer macht."}, {"k": "Sprache & Schrift", "w": "Fisimatenten", "a": "Ausflüchte oder unnötige Umstände, z. B. „Mach keine Fisimatenten!“"}, {"k": "Sprache & Schrift", "w": "Kladderadatsch", "a": "Ein lautes Durcheinander oder ein krachender Zusammenbruch."}, {"k": "Sprache & Schrift", "w": "Hagestolz", "a": "Ein veralteter Ausdruck für einen älteren, eingefleischten Junggesellen."}, {"k": "Sprache & Schrift", "w": "Kokolores", "a": "Ein umgangssprachliches Wort für Unsinn oder Theater."}, {"k": "Wissenschaft & Kunde", "w": "Googol", "a": "Der Name für die Zahl 1 mit 100 Nullen."}, {"k": "Wissenschaft & Kunde", "w": "Lemniskate", "a": "Eine Kurve in Form einer liegenden Acht, wie das Unendlichkeitszeichen ∞."}, {"k": "Wissenschaft & Kunde", "w": "Dendrochronologie", "a": "Die Altersbestimmung von Holz anhand der Jahresringe von Bäumen."}, {"k": "Wissenschaft & Kunde", "w": "Speläologie", "a": "Die Höhlenkunde, also die Erforschung von Höhlen."}, {"k": "Wissenschaft & Kunde", "w": "Vexillologie", "a": "Die Flaggenkunde, also die Wissenschaft von Fahnen und Flaggen."}, {"k": "Wissenschaft & Kunde", "w": "Onomastik", "a": "Die Namenkunde, also die Erforschung von Vor-, Familien- und Ortsnamen."}, {"k": "Wissenschaft & Kunde", "w": "Phaleristik", "a": "Die Wissenschaft von Orden und Ehrenzeichen."}, {"k": "Wissenschaft & Kunde", "w": "Sphragistik", "a": "Die Siegelkunde, also die Wissenschaft von Siegeln auf Urkunden."}, {"k": "Wissenschaft & Kunde", "w": "Tyrosemiophilie", "a": "Das Sammeln von Käseetiketten."}, {"k": "Wissenschaft & Kunde", "w": "Pareidolie", "a": "Das Phänomen, in Dingen Gesichter zu erkennen, z. B. in einer Steckdose oder in Wolken."}, {"k": "Wissenschaft & Kunde", "w": "Triskaidekaphobie", "a": "Die Angst vor der Zahl 13."}, {"k": "Wissenschaft & Kunde", "w": "Hippopotomonstrosesquippedaliophobie", "a": "Die (scherzhaft benannte) Angst vor langen Wörtern."}, {"k": "Weltall", "w": "Äquinoktium", "a": "Die Tagundnachtgleiche: Tag und Nacht sind ungefähr gleich lang (im März und September)."}, {"k": "Weltall", "w": "Perihel", "a": "Der Punkt auf der Umlaufbahn eines Planeten, an dem er der Sonne am nächsten ist."}, {"k": "Weltall", "w": "Syzygie", "a": "Die Stellung, bei der Sonne, Erde und Mond ungefähr auf einer Linie stehen."}, {"k": "Weltall", "w": "Albedo", "a": "Das Rückstrahlvermögen einer Oberfläche, also wie viel Licht sie zurückwirft."}, {"k": "Weltall", "w": "Regolith", "a": "Die lose Schicht aus Staub und Gesteinsbrocken, die z. B. den Mond bedeckt."}, {"k": "Weltall", "w": "Bolide", "a": "Ein besonders heller Meteor, eine Feuerkugel am Himmel."}, {"k": "Weltall", "w": "Astrolabium", "a": "Ein historisches Instrument, mit dem man die Stellung der Sterne bestimmen konnte."}, {"k": "Geschichte", "w": "Ostrakismos", "a": "Das Scherbengericht im alten Athen: Wer die meisten Stimmen auf Tonscherben bekam, wurde verbannt."}, {"k": "Geschichte", "w": "Quipu", "a": "Knotenschnüre, mit denen die Inka Zahlen und Informationen festhielten."}, {"k": "Geschichte", "w": "Trebuchet", "a": "Eine riesige mittelalterliche Wurfmaschine mit Gegengewicht (Blide)."}, {"k": "Geschichte", "w": "Pechnase", "a": "Ein Vorbau an einer Burgmauer, durch dessen Öffnungen man Steine oder heißes Wasser auf Angreifer warf."}, {"k": "Geschichte", "w": "Kemenate", "a": "Ein beheizbarer Wohnraum auf einer Burg, oft das Frauengemach."}, {"k": "Geschichte", "w": "Fibel", "a": "Eine antike Gewandnadel, eine Art Sicherheitsnadel zum Zusammenhalten von Kleidung."}, {"k": "Geschichte", "w": "Strigil", "a": "Ein gebogenes Schabeisen, mit dem sich die Römer Öl und Schmutz von der Haut kratzten."}, {"k": "Geschichte", "w": "Hypokaustum", "a": "Eine römische Fußbodenheizung, bei der heiße Luft unter dem Boden zirkulierte."}, {"k": "Geschichte", "w": "Garum", "a": "Eine römische Würzsoße aus vergorenem Fisch."}, {"k": "Geschichte", "w": "Vomitorium", "a": "Ein breiter Durchgang in antiken Theatern und Arenen, durch den die Zuschauer schnell hinausströmten."}, {"k": "Geschichte", "w": "Kenotaph", "a": "Ein Grabmal für eine Person, die woanders begraben ist (Scheingrab)."}, {"k": "Geschichte", "w": "Zikkurat", "a": "Ein gestufter Tempelturm im alten Mesopotamien."}, {"k": "Geschichte", "w": "Defenestration", "a": "Der Fenstersturz: jemanden aus dem Fenster werfen, z. B. beim Prager Fenstersturz 1618."}, {"k": "Dinge & Gebäude", "w": "Agraffe", "a": "Der Drahtkorb, der den Korken einer Sektflasche festhält."}, {"k": "Dinge & Gebäude", "w": "Pfriem", "a": "Ein spitzes Werkzeug zum Vorstechen von Löchern in Leder oder Holz (Ahle)."}, {"k": "Dinge & Gebäude", "w": "Lambris", "a": "Eine Holzverkleidung im unteren Teil einer Wand."}, {"k": "Dinge & Gebäude", "w": "Fiale", "a": "Ein schlankes, spitzes Ziertürmchen an gotischen Kirchen."}, {"k": "Dinge & Gebäude", "w": "Kragstein", "a": "Ein aus der Wand ragender Stein, der etwas trägt, z. B. einen Balkon (Konsole)."}, {"k": "Dinge & Gebäude", "w": "Okulus", "a": "Ein rundes Fenster oder eine runde Öffnung in einer Kuppel."}, {"k": "Dinge & Gebäude", "w": "Plumeau", "a": "Ein dickes, kurzes Federbett."}, {"k": "Dinge & Gebäude", "w": "Kandare", "a": "Eine Gebissstange im Maul des Pferdes, mit der man es lenkt."}, {"k": "Musik & Essen", "w": "Theremin", "a": "Ein elektronisches Musikinstrument, das man spielt, ohne es zu berühren."}, {"k": "Musik & Essen", "w": "Glasharmonika", "a": "Ein Instrument aus drehenden Glasschalen, die man mit nassen Fingern zum Klingen bringt."}, {"k": "Musik & Essen", "w": "Maultrommel", "a": "Ein kleines Instrument, das man an die Zähne hält und dessen Metallzunge man anzupft."}, {"k": "Musik & Essen", "w": "Labskaus", "a": "Ein norddeutsches Seemannsgericht aus Pökelfleisch, Kartoffeln und Roter Bete."}, {"k": "Musik & Essen", "w": "Schnüsch", "a": "Ein Gemüseeintopf mit Milch aus Schleswig-Holstein."}, {"k": "Musik & Essen", "w": "Muckefuck", "a": "Ein Kaffee-Ersatz aus geröstetem Getreide oder Zichorie."}, {"k": "Musik & Essen", "w": "Topinambur", "a": "Eine Pflanze mit essbaren Knollen, die mit der Sonnenblume verwandt ist."}, {"k": "Alte Wörter", "w": "Muhme", "a": "Ein altes Wort für Tante."}, {"k": "Alte Wörter", "w": "Oheim", "a": "Ein altes Wort für Onkel."}, {"k": "Alte Wörter", "w": "Base", "a": "Ein altes Wort für Cousine."}, {"k": "Alte Wörter", "w": "Schwippschwager", "a": "Der Schwager des eigenen Ehepartners bzw. der Ehemann der eigenen Schwägerin."}, {"k": "Alte Wörter", "w": "Backfisch", "a": "Ein altes Wort für ein junges Mädchen im Teenageralter."}, {"k": "Alte Wörter", "w": "Sommerfrische", "a": "Ein altes Wort für einen Erholungsurlaub auf dem Land oder in den Bergen."}, {"k": "Alte Wörter", "w": "Kaltmamsell", "a": "Eine Köchin, die in Hotels oder großen Häusern für kalte Speisen zuständig ist."}, {"k": "Alte Wörter", "w": "Tagedieb", "a": "Ein Faulenzer, der seine Zeit vertrödelt."}, {"k": "Alte Wörter", "w": "Schwerenöter", "a": "Ein charmanter Mann, der gerne mit Frauen flirtet."}, {"k": "Alte Wörter", "w": "Gottseibeiuns", "a": "Ein altes Wort für den Teufel."}, {"k": "Alte Wörter", "w": "Lichtspielhaus", "a": "Ein altes Wort für Kino."}, {"k": "Alte Wörter", "w": "Schmachtlocke", "a": "Eine einzelne Haarlocke, die einem in die Stirn fällt."}, {"k": "Alte Wörter", "w": "Bauchladen", "a": "Ein Verkaufsbrett, das ein Händler an Riemen vor dem Bauch trägt."}, {"k": "Alte Wörter", "w": "Zipperlein", "a": "Kleine Beschwerden und Wehwehchen, besonders im Alter (früher: Gicht)."}, {"k": "Alte Wörter", "w": "Schnurre", "a": "Eine kurze, lustige Geschichte."}, {"k": "Alte Wörter", "w": "Pfeffersack", "a": "Ein spöttisches Wort für einen reichen Kaufmann."}, {"k": "Alte Wörter", "w": "Schabracke", "a": "Eine verzierte Decke, die unter den Sattel eines Pferdes gelegt wird."}, {"k": "Alte Wörter", "w": "Kladde", "a": "Ein Heft für Notizen und erste Entwürfe."}, {"k": "Umgangssprache", "w": "Kinkerlitzchen", "a": "Unwichtige Kleinigkeiten oder Albernheiten."}, {"k": "Umgangssprache", "w": "Larifari", "a": "Oberflächliches Gerede oder Unsinn."}, {"k": "Umgangssprache", "w": "Brimborium", "a": "Viel unnötiges Getue um eine Sache."}, {"k": "Umgangssprache", "w": "Remmidemmi", "a": "Lauter Trubel, ausgelassenes Feiern."}, {"k": "Umgangssprache", "w": "Hallodri", "a": "Ein leichtsinniger, unzuverlässiger Mensch, der nur Spaß im Kopf hat."}, {"k": "Umgangssprache", "w": "Schlafittchen", "a": "Der Kragen bzw. Rockzipfel – „jemanden am Schlafittchen packen“ heißt, ihn festhalten und zur Rede stellen."}, {"k": "Umgangssprache", "w": "Fersengeld", "a": "„Fersengeld geben“ bedeutet: schnell weglaufen, fliehen."}, {"k": "Umgangssprache", "w": "Gedöns", "a": "Unnötiges Getue oder überflüssiger Kram."}, {"k": "Umgangssprache", "w": "Zinnober", "a": "Unsinn oder unnötiges Getue (eigentlich ein rotes Mineral)."}, {"k": "Umgangssprache", "w": "Lackaffe", "a": "Ein eitler, eingebildeter Mensch, der viel Wert auf sein Aussehen legt."}, {"k": "Umgangssprache", "w": "Lulatsch", "a": "Ein großer, schlaksiger Mensch."}, {"k": "Umgangssprache", "w": "Tranfunzel", "a": "Ein langsamer, träger Mensch (eigentlich eine trübe Öllampe)."}, {"k": "Umgangssprache", "w": "Hackenporsche", "a": "Ein scherzhaftes Wort für einen Einkaufstrolley auf Rädern."}, {"k": "Umgangssprache", "w": "Drahtesel", "a": "Ein scherzhaftes Wort für ein Fahrrad."}, {"k": "Umgangssprache", "w": "Pömpel", "a": "Die Saugglocke mit Holzstiel, mit der man verstopfte Abflüsse frei macht."}, {"k": "Umgangssprache", "w": "Klabautermann", "a": "Ein Kobold, der laut Seemannsaberglauben auf Schiffen lebt."}, {"k": "Dialekt & Regional", "w": "Plörre", "a": "Norddeutsch für dünnen, schlechten Kaffee oder eine trübe Brühe."}, {"k": "Dialekt & Regional", "w": "Feudel", "a": "Norddeutsch für einen Putzlappen zum Wischen."}, {"k": "Dialekt & Regional", "w": "Plünnen", "a": "Norddeutsch für Kleidung, alte Klamotten."}, {"k": "Dialekt & Regional", "w": "Spökenkieker", "a": "Norddeutsch/westfälisch für einen Hellseher, der in die Zukunft blicken kann."}, {"k": "Dialekt & Regional", "w": "Gnatzig", "a": "Norddeutsch für schlecht gelaunt und mürrisch."}, {"k": "Dialekt & Regional", "w": "Pladdern", "a": "Norddeutsch für stark regnen, schütten."}, {"k": "Dialekt & Regional", "w": "Döspaddel", "a": "Norddeutsch für einen Dummkopf oder Trottel."}, {"k": "Dialekt & Regional", "w": "Bangbüx", "a": "Norddeutsch für einen Angsthasen."}, {"k": "Dialekt & Regional", "w": "Schnieke", "a": "Berlinerisch für schick, fein herausgeputzt."}, {"k": "Dialekt & Regional", "w": "Schlotzen", "a": "Schwäbisch für genüsslich lutschen oder schlürfen, z. B. ein Eis."}, {"k": "Dialekt & Regional", "w": "Gugg", "a": "Schwäbisch/badisch für eine Tüte, z. B. eine Einkaufstüte."}, {"k": "Dialekt & Regional", "w": "Kehrwoche", "a": "Die schwäbische Pflicht, reihum das Treppenhaus und den Gehweg zu putzen."}, {"k": "Dialekt & Regional", "w": "Schnorres", "a": "Rheinisch/pfälzisch für einen Schnurrbart."}, {"k": "Dialekt & Regional", "w": "Grantler", "a": "Bayerisch für einen mürrischen, ständig nörgelnden Menschen."}, {"k": "Dialekt & Regional", "w": "Fleischpflanzerl", "a": "Bayerisch für eine Frikadelle."}, {"k": "Dialekt & Regional", "w": "Schwammerl", "a": "Bayerisch/österreichisch für Pilze."}, {"k": "Dialekt & Regional", "w": "Haferlschuh", "a": "Ein bayerischer Trachtenschuh mit seitlicher Schnürung."}, {"k": "Dialekt & Regional", "w": "Schäufele", "a": "Ein fränkisches Gericht aus gebratener Schweineschulter mit Knochen."}, {"k": "Dialekt & Regional", "w": "Paradeiser", "a": "Österreichisch für Tomate."}, {"k": "Dialekt & Regional", "w": "Karfiol", "a": "Österreichisch für Blumenkohl."}, {"k": "Dialekt & Regional", "w": "Ribisel", "a": "Österreichisch für Johannisbeere."}, {"k": "Dialekt & Regional", "w": "Fisolen", "a": "Österreichisch für grüne Bohnen."}, {"k": "Dialekt & Regional", "w": "Kren", "a": "Österreichisch/bayerisch für Meerrettich."}, {"k": "Dialekt & Regional", "w": "Topfen", "a": "Österreichisch/bayerisch für Quark."}, {"k": "Dialekt & Regional", "w": "Znüni", "a": "Schweizerisch für die kleine Zwischenmahlzeit am Vormittag."}, {"k": "Dialekt & Regional", "w": "Rüebli", "a": "Schweizerisch für Karotte."}, {"k": "Seltene Wörter: Menschen", "w": "Ohrenbläser", "a": "Jemand, der anderen heimlich Gerüchte oder üble Nachrede einflüstert."}, {"k": "Seltene Wörter: Menschen", "w": "Tunichtgut", "a": "Ein Nichtsnutz, der nur Unsinn anstellt."}, {"k": "Seltene Wörter: Menschen", "w": "Habenichts", "a": "Ein armer Mensch, der fast nichts besitzt."}, {"k": "Seltene Wörter: Menschen", "w": "Naseweis", "a": "Ein vorlautes, neugieriges Kind, das überall mitreden will."}, {"k": "Seltene Wörter: Menschen", "w": "Schlagetot", "a": "Ein brutaler Raufbold."}, {"k": "Seltene Wörter: Menschen", "w": "Faktotum", "a": "Jemand, der seit Langem überall mithilft – ein „Mädchen für alles“."}, {"k": "Seltene Wörter: Menschen", "w": "Kalfaktor", "a": "Jemand, der einfache Hilfsdienste erledigt, z. B. ein Häftling, der das Essen austeilt."}, {"k": "Seltene Wörter: Menschen", "w": "Hasardeur", "a": "Ein waghalsiger Mensch, der alles auf eine Karte setzt."}, {"k": "Seltene Wörter: Menschen", "w": "Sauertopf", "a": "Ein griesgrämiger, humorloser Mensch."}, {"k": "Seltene Wörter: Menschen", "w": "Leisetreter", "a": "Jemand, der sich nicht traut, offen seine Meinung zu sagen."}, {"k": "Seltene Wörter: Menschen", "w": "Schaumschläger", "a": "Ein Angeber, der viel redet, aber wenig dahinter hat."}, {"k": "Seltene Wörter: Menschen", "w": "Pfennigfuchser", "a": "Ein Geizhals, der um jeden Cent feilscht."}, {"k": "Seltene Wörter: Menschen", "w": "Federfuchser", "a": "Ein kleinlicher Bürokrat, der auf jede Vorschrift pocht."}, {"k": "Seltene Wörter: Menschen", "w": "Kesselflicker", "a": "Ein umherziehender Handwerker, der früher Töpfe und Kessel reparierte."}, {"k": "Seltene Wörter: Menschen", "w": "Rabulist", "a": "Jemand, der Worte spitzfindig verdreht, um im Streit recht zu behalten."}, {"k": "Seltene Wörter: Menschen", "w": "Banause", "a": "Ein Mensch ohne Sinn für Kunst und Kultur."}, {"k": "Seltene Wörter: Menschen", "w": "Parvenü", "a": "Ein Emporkömmling, der plötzlich reich oder mächtig geworden ist."}, {"k": "Seltene Wörter: Menschen", "w": "Epigone", "a": "Ein Nachahmer, der keine eigenen Ideen hat."}, {"k": "Seltene Wörter: Menschen", "w": "Tausendsassa", "a": "Ein Alleskönner, der vieles kann."}, {"k": "Seltene Wörter: Menschen", "w": "Wonneproppen", "a": "Ein rundliches, fröhliches Kleinkind."}, {"k": "Seltene Wörter: Menschen", "w": "Kanaille", "a": "Ein Schurke oder gemeiner Mensch."}, {"k": "Seltene Wörter: Menschen", "w": "Krethi und Plethi", "a": "Alle möglichen Leute, einfach jeder."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Kujonieren", "a": "Jemanden schikanieren und herumkommandieren."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Schwadronieren", "a": "Großspurig und wortreich daherreden."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Bramarbasieren", "a": "Prahlen und aufschneiden."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Lavieren", "a": "Sich geschickt durch schwierige Lagen hindurchwinden."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Frotzeln", "a": "Jemanden necken oder spöttisch aufziehen."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Feixen", "a": "Schadenfroh grinsen."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Grienen", "a": "Breit grinsen."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Fläzen", "a": "Sich bequem und lässig hinlümmeln."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Kabbeln", "a": "Sich harmlos zanken."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Zaudern", "a": "Zögern und sich nicht entscheiden können."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Mäkeln", "a": "An allem etwas auszusetzen haben, nörgeln."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Hudeln", "a": "Hastig und schlampig arbeiten."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Pesen", "a": "Eilig rennen, flitzen."}, {"k": "Seltene Wörter: Tun & Lassen", "w": "Sich mopsen", "a": "Sich langweilen."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Blümerant", "a": "Flau, schwindelig und unwohl."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Saumselig", "a": "Trödelig und nachlässig langsam."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Bräsig", "a": "Behäbig, träge und selbstzufrieden."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Pomadig", "a": "Träge und gemächlich, ohne Eile."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Hanebüchen", "a": "Haarsträubend, unglaublich dreist oder unsinnig."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Halbseiden", "a": "Zwielichtig, nicht ganz seriös."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Vierschrötig", "a": "Breit, kräftig und plump gebaut."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Hoffärtig", "a": "Hochmütig und eingebildet."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Ungeschlacht", "a": "Grob, plump und unförmig."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Gravitätisch", "a": "Würdevoll und gemessen, fast feierlich."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Unbotmäßig", "a": "Widerspenstig und ungehorsam."}, {"k": "Seltene Wörter: Eigenschaften", "w": "Zappenduster", "a": "Völlig dunkel – oder übertragen: völlig aussichtslos."}, {"k": "Seltene Wörter: Allerlei", "w": "Vatermörder", "a": "Ein hoher, steifer Hemdkragen, wie man ihn im 19. Jahrhundert trug."}, {"k": "Seltene Wörter: Allerlei", "w": "Gassenhauer", "a": "Ein beliebtes, eingängiges Lied, das jeder mitsingt."}, {"k": "Seltene Wörter: Allerlei", "w": "Hundstage", "a": "Die heißesten Tage im Hochsommer, etwa Ende Juli bis Ende August."}, {"k": "Seltene Wörter: Allerlei", "w": "Altweibersommer", "a": "Eine Phase mit schönem, warmem Wetter im Frühherbst."}, {"k": "Seltene Wörter: Allerlei", "w": "Schmalhans", "a": "„Bei uns ist Schmalhans Küchenmeister“ heißt: Es gibt nur wenig zu essen."}, {"k": "Seltene Wörter: Allerlei", "w": "Kleinod", "a": "Ein kleiner, sehr kostbarer Gegenstand, ein Schmuckstück."}, {"k": "Seltene Wörter: Allerlei", "w": "Obolus", "a": "Ein kleiner Geldbetrag als Beitrag oder Spende."}, {"k": "Seltene Wörter: Allerlei", "w": "Labsal", "a": "Etwas, das einen erfrischt und guttut."}, {"k": "Seltene Wörter: Allerlei", "w": "Tinnef", "a": "Wertloses Zeug, Kram."}, {"k": "Seltene Wörter: Allerlei", "w": "Gelump", "a": "Plunder, wertloser Kram."}, {"k": "Seltene Wörter: Allerlei", "w": "Klimbim", "a": "Überflüssiger Kram oder unnötiges Getue."}, {"k": "Seltene Wörter: Allerlei", "w": "Tingeltangel", "a": "Ein billiges Vergnügungslokal mit Musik und Tanz."}, {"k": "Seltene Wörter: Allerlei", "w": "Techtelmechtel", "a": "Eine heimliche Liebelei oder ein Flirt."}, {"k": "Seltene Wörter: Allerlei", "w": "Flausen", "a": "Alberne Ideen und Unsinn im Kopf."}, {"k": "Seltene Wörter: Allerlei", "w": "Holterdiepolter", "a": "Überstürzt und mit Gepolter."}, {"k": "Seltene Wörter: Allerlei", "w": "Mitnichten", "a": "Keineswegs, überhaupt nicht."}, {"k": "Seltene Wörter: Allerlei", "w": "Jählings", "a": "Ganz plötzlich, unvermittelt."}, {"k": "Seltene Wörter: Allerlei", "w": "Allenthalben", "a": "Überall, an allen Orten."}, {"k": "Seltene Wörter: Allerlei", "w": "Weiland", "a": "Ein altes Wort für „früher, ehemals“."}]
+;
+(function(){
+"use strict";
+var KEY="flunker-lexikon-v1";
+var app=document.getElementById("app");
+var S=null; // game state
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){try{var t=localStorage.getItem(KEY);return t?JSON.parse(t):null;}catch(e){return null;}}
+function clearSave(){try{localStorage.removeItem(KEY);}catch(e){}}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function cats(){var c=[];FRAGEN.forEach(function(f){if(c.indexOf(f.k)<0)c.push(f.k);});return c;}
+var LET="ABCDEFGHIJKLMNOP";
+
+/* ---------- Timer ---------- */
+var tInt=null;
+function stopTimer(){if(tInt){clearInterval(tInt);tInt=null;}}
+
+/* ---------- Setup ---------- */
+function renderSetup(){
+  stopTimer();
+  var saved=load();
+  var html='<div class="card"><h2 style="margin-top:0">So geht\'s</h2>'+
+  '<p>Ein seltener Begriff erscheint. Jedes Team erfindet eine <b>glaubwürdige, aber falsche</b> Erklärung und schreibt sie auf einen Zettel. Die Lehrkraft (oder ein Teammitglied) tippt sie verdeckt ein. Danach werden alle Erklärungen zusammen mit der echten gemischt angezeigt und jedes Team tippt, welche stimmt.</p>'+
+  '<p class="muted">Punkte: <b>+2</b> für den richtigen Tipp · <b>+1</b> für jedes Team, das auf die eigene Flunkerei hereinfällt · <b>+3</b>, wenn ein Team die echte Bedeutung schon kannte.</p></div>';
+  if(saved&&saved.phase&&saved.phase!=="end"){
+    html+='<div class="card row"><div style="flex:1"><b>Gespeichertes Spiel gefunden</b><div class="muted">Runde '+(saved.round)+' von '+saved.rounds+' · '+saved.teams.map(function(t){return esc(t.name);}).join(", ")+'</div></div><button id="resume">Fortsetzen</button></div>';
+  }
+  html+='<div class="card"><h2 style="margin-top:0">Neues Spiel</h2>'+
+  '<label for="teams">Teams (ein Name pro Zeile, 2 bis 10)</label><textarea id="teams">Team Rot\nTeam Blau\nTeam Grün\nTeam Gelb</textarea>'+
+  '<div class="row"><div style="flex:1;min-width:160px"><label for="rounds">Anzahl Runden</label><input type="number" id="rounds" min="1" max="100" value="8"></div>'+
+  '<div style="flex:1;min-width:160px"><label for="secs">Schreibzeit in Sekunden (0 = ohne Timer)</label><input type="number" id="secs" min="0" max="900" value="120"></div></div>'+
+  '<label>Themen</label><div class="cats">'+cats().map(function(c){return '<label><input type="checkbox" class="cat" value="'+esc(c)+'" checked> '+esc(c)+'</label>';}).join("")+'</div>'+
+  '<label for="own">Eigene Begriffe (optional, eine Zeile pro Begriff: <i>Begriff ; Erklärung</i>)</label>'+
+  '<textarea id="own" placeholder="Mitochondrium ; Das Kraftwerk der Zelle, in dem Energie gewonnen wird."></textarea>'+
+  '<label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="onlyOwn"> Nur eigene Begriffe verwenden</label>'+
+  '<div class="row right" style="margin-top:14px"><button class="sec" id="listBtn">Alle Begriffe ansehen / drucken</button><button id="start">Spiel starten</button></div>'+
+  '<p id="err" style="color:var(--bad)"></p></div>';
+  app.innerHTML=html;
+  if(saved&&document.getElementById("resume"))document.getElementById("resume").onclick=function(){S=saved;render();};
+  document.getElementById("listBtn").onclick=renderList;
+  document.getElementById("start").onclick=function(){
+    var names=document.getElementById("teams").value.split("\n").map(function(s){return s.trim();}).filter(Boolean);
+    var err=document.getElementById("err");
+    if(names.length<2||names.length>10){err.textContent="Bitte 2 bis 10 Teams eintragen.";return;}
+    var chosen=[].slice.call(document.querySelectorAll(".cat:checked")).map(function(c){return c.value;});
+    var own=document.getElementById("own").value.split("\n").map(function(l){var i=l.indexOf(";");if(i<0)return null;var w=l.slice(0,i).trim(),a=l.slice(i+1).trim();return (w&&a)?{k:"Eigene Begriffe",w:w,a:a}:null;}).filter(Boolean);
+    var pool=document.getElementById("onlyOwn").checked?own:FRAGEN.filter(function(f){return chosen.indexOf(f.k)>=0;}).concat(own);
+    if(!pool.length){err.textContent="Keine Begriffe ausgewählt.";return;}
+    var rounds=Math.max(1,Math.min(parseInt(document.getElementById("rounds").value,10)||8,pool.length));
+    S={phase:"word",round:1,rounds:rounds,secs:Math.max(0,parseInt(document.getElementById("secs").value,10)||0),
+       deck:shuffle(pool.slice()).slice(0,rounds),
+       teams:names.map(function(n){return {name:n,score:0};}),
+       entries:{},knew:{},options:[],votes:{},last:null};
+    save();render();
+  };
+}
+
+/* ---------- Begriffsliste ---------- */
+function renderList(){
+  stopTimer();
+  app.innerHTML='<div class="card"><div class="row noprint"><h2 style="flex:1;margin:0">Alle '+FRAGEN.length+' Begriffe mit Lösung</h2><button class="sec" id="back">Zurück</button><button id="pr">Drucken</button></div>'+
+  '<p class="muted noprint">Nur für die Lehrkraft – nicht am Beamer zeigen!</p><div class="list">'+
+  FRAGEN.map(function(f,i){return '<div><b>'+(i+1)+'. '+esc(f.w)+'</b> <span class="muted">('+esc(f.k)+')</span><br>'+esc(f.a)+'</div>';}).join("")+'</div></div>';
+  document.getElementById("back").onclick=function(){S?render():renderSetup();};
+  document.getElementById("pr").onclick=function(){try{window.print();}catch(e){}};
+}
+
+/* ---------- Spielphasen ---------- */
+function cur(){return S.deck[S.round-1];}
+function head(){return '<div class="row" style="justify-content:space-between"><span class="kat">Runde '+S.round+' / '+S.rounds+' · '+esc(cur().k)+'</span><span class="kat">'+S.teams.map(function(t){return esc(t.name)+': '+t.score;}).join(" · ")+'</span></div>';}
+
+function renderWord(){
+  var q=cur();
+  app.innerHTML=head()+'<div class="card big"><div class="kat">Was bedeutet …</div><div class="word">'+esc(q.w)+'</div>'+
+  (S.secs?'<div class="timer" id="timer"></div><div class="row" style="justify-content:center"><button class="sec" id="tBtn">Timer starten</button><button class="sec" id="tReset">Zurücksetzen</button></div>':'')+
+  '<p class="muted">Jedes Team schreibt eine erfundene Erklärung auf. Kennt ein Team die echte Bedeutung, schreibt es diese auf und gibt den Zettel der Lehrkraft.</p></div>'+
+  '<div class="row right"><button class="sec" id="skip">Anderen Begriff</button><button id="next">Erklärungen eingeben →</button></div>';
+  if(S.secs){
+    var left=S.secs,run=false,el=document.getElementById("timer"),btn=document.getElementById("tBtn");
+    function show(){var m=Math.floor(left/60),s=left%60;el.textContent=m+":"+(s<10?"0":"")+s;el.className="timer"+(left<=0?" done":"");}
+    show();
+    btn.onclick=function(){if(run){stopTimer();run=false;btn.textContent="Weiter";}else{run=true;btn.textContent="Pause";tInt=setInterval(function(){left--;if(left<=0){left=0;stopTimer();run=false;btn.textContent="Zeit um!";beep();}show();},1000);}};
+    document.getElementById("tReset").onclick=function(){stopTimer();run=false;left=S.secs;btn.textContent="Timer starten";show();};
+  }
+  document.getElementById("skip").onclick=function(){
+    var used=S.deck.map(function(d){return d.w;});
+    var pool=FRAGEN.filter(function(f){return used.indexOf(f.w)<0&&f.k===q.k;});
+    if(!pool.length)pool=FRAGEN.filter(function(f){return used.indexOf(f.w)<0;});
+    if(!pool.length){alertMsg("Keine weiteren Begriffe verfügbar.");return;}
+    S.deck[S.round-1]=pool[Math.floor(Math.random()*pool.length)];save();stopTimer();renderWord();
+  };
+  document.getElementById("next").onclick=function(){stopTimer();S.phase="input";save();render();};
+}
+function alertMsg(t){var p=document.createElement("p");p.style.color="var(--bad)";p.textContent=t;app.appendChild(p);}
+function beep(){try{var C=window.AudioContext||window.webkitAudioContext;var c=new C();var o=c.createOscillator();var g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close();},600);}catch(e){}}
+
+function renderInput(){
+  var q=cur();
+  var n=0;S.teams.forEach(function(t,i){if(S.entries[i]||S.knew[i])n++;});
+  app.innerHTML=head()+'<div class="card"><div class="kat">Begriff</div><div style="font-size:34px;font-weight:800;color:var(--acc)">'+esc(q.w)+'</div>'+
+  '<p class="muted">Tippe auf ein Team und gib seine Erklärung verdeckt ein. Teams ohne Erklärung können auch übersprungen werden.</p></div>'+
+  '<div class="teams">'+S.teams.map(function(t,i){
+    var st=S.knew[i]?'<span class="status ok">✓ kannte die echte Bedeutung</span>':(S.entries[i]?'<span class="status ok">✓ Erklärung gespeichert</span>':'<span class="status muted">noch offen</span>');
+    return '<div class="team"><div class="name">'+esc(t.name)+'</div>'+st+'<button class="sec small" data-i="'+i+'">'+((S.entries[i]||S.knew[i])?"Ändern":"Eingeben")+'</button></div>';}).join("")+'</div>'+
+  '<div class="row right" style="margin-top:14px"><button class="sec" id="back">← Begriff</button><button id="go" '+(Object.keys(S.entries).length?'':'disabled')+'>Erklärungen zeigen ('+n+'/'+S.teams.length+') →</button></div>';
+  [].forEach.call(app.querySelectorAll("[data-i]"),function(b){b.onclick=function(){openModal(+b.getAttribute("data-i"));};});
+  document.getElementById("back").onclick=function(){S.phase="word";save();render();};
+  document.getElementById("go").onclick=function(){
+    var opts=[{author:-1,text:q.a}];
+    Object.keys(S.entries).forEach(function(k){opts.push({author:+k,text:S.entries[k]});});
+    S.options=shuffle(opts);S.votes={};S.phase="show";save();render();
+  };
+}
+var mIdx=-1,modal=document.getElementById("modal"),mText=document.getElementById("mText"),mReal=document.getElementById("mReal");
+function openModal(i){mIdx=i;document.getElementById("mTeam").textContent=S.teams[i].name;mText.value=S.entries[i]||"";mReal.checked=!!S.knew[i];mText.disabled=mReal.checked;modal.className="modal open";if(!mReal.checked)setTimeout(function(){mText.focus();},50);}
+mReal.onchange=function(){mText.disabled=mReal.checked;};
+document.getElementById("mCancel").onclick=function(){modal.className="modal";};
+document.getElementById("mSave").onclick=function(){
+  var t=mText.value.trim();
+  if(mReal.checked){S.knew[mIdx]=true;delete S.entries[mIdx];}
+  else{delete S.knew[mIdx];if(t)S.entries[mIdx]=t;else delete S.entries[mIdx];}
+  mText.value="";modal.className="modal";save();renderInput();
+};
+
+function renderShow(){
+  app.innerHTML=head()+'<div class="card big" style="padding:14px"><div class="kat">Was bedeutet …</div><div class="word" style="font-size:clamp(32px,6vw,64px)">'+esc(cur().w)+'</div></div>'+
+  '<div class="answers">'+S.options.map(function(o,i){return '<div class="ans"><div class="let">'+LET[i]+'</div><div>'+esc(o.text)+'</div></div>';}).join("")+'</div>'+
+  '<p class="muted">Lest alle Erklärungen vor. Jedes Team berät sich und entscheidet sich für einen Buchstaben.</p>'+
+  '<div class="row right"><button class="sec" id="back">← Eingabe</button><button id="go">Tipps eintragen →</button></div>';
+  document.getElementById("back").onclick=function(){S.phase="input";save();render();};
+  document.getElementById("go").onclick=function(){S.phase="vote";save();render();};
+}
+
+function voters(){var v=[];S.teams.forEach(function(t,i){if(!S.knew[i])v.push(i);});return v;}
+function renderVote(){
+  var vs=voters();
+  var all=vs.every(function(i){return S.votes[i]!==undefined;});
+  app.innerHTML=head()+'<div class="card"><b>Welche Erklärung ist echt?</b> <span class="muted">Die eigene Erklärung kann nicht gewählt werden.</span></div>'+
+  '<div class="answers" style="margin-bottom:14px">'+S.options.map(function(o,i){return '<div class="ans" style="font-size:18px;padding:10px 14px"><div class="let">'+LET[i]+'</div><div>'+esc(o.text)+'</div></div>';}).join("")+'</div>'+
+  '<div class="votegrid">'+vs.map(function(ti){
+    return '<div class="vrow"><div class="name">'+esc(S.teams[ti].name)+'</div>'+S.options.map(function(o,oi){
+      var own=o.author===ti;return '<button class="vbtn'+(S.votes[ti]===oi?' sel':'')+'" data-t="'+ti+'" data-o="'+oi+'" '+(own?'disabled title="eigene Erklärung"':'')+'>'+LET[oi]+'</button>';}).join("")+'</div>';}).join("")+
+  (vs.length===0?'<p class="muted">Alle Teams kannten die Lösung, es gibt nichts abzustimmen.</p>':'')+'</div>'+
+  '<div class="row right" style="margin-top:14px"><button class="sec" id="back">← Erklärungen</button><button id="go" '+(all?'':'disabled')+'>Auflösen!</button></div>';
+  [].forEach.call(app.querySelectorAll(".vbtn"),function(b){b.onclick=function(){S.votes[b.getAttribute("data-t")]=+b.getAttribute("data-o");save();renderVote();};});
+  document.getElementById("back").onclick=function(){S.phase="show";save();render();};
+  document.getElementById("go").onclick=function(){score();S.phase="reveal";save();render();};
+}
+
+function score(){
+  var pts=S.teams.map(function(){return 0;});
+  S.teams.forEach(function(t,i){if(S.knew[i])pts[i]+=3;});
+  Object.keys(S.votes).forEach(function(ti){
+    var o=S.options[S.votes[ti]];
+    if(o.author===-1)pts[ti]+=2;else if(o.author!=+ti)pts[o.author]+=1;
+  });
+  pts.forEach(function(p,i){S.teams[i].score+=p;});
+  S.last=pts;
+}
+
+function renderReveal(){
+  var byOpt=S.options.map(function(){return [];});
+  Object.keys(S.votes).forEach(function(ti){byOpt[S.votes[ti]].push(S.teams[ti].name);});
+  var knew=S.teams.filter(function(t,i){return S.knew[i];}).map(function(t){return t.name;});
+  app.innerHTML=head()+'<div class="card big" style="padding:14px"><div class="word" style="font-size:clamp(32px,6vw,64px)">'+esc(cur().w)+'</div></div>'+
+  '<div class="answers">'+S.options.map(function(o,i){
+    var real=o.author===-1;
+    return '<div class="ans'+(real?' real':'')+'"><div class="let">'+LET[i]+'</div><div><div>'+(real?'<b>✔ ECHT: </b>':'')+esc(o.text)+'</div>'+
+    '<div class="meta">'+(real?'':'Geflunkert von <b>'+esc(S.teams[o.author].name)+'</b> · ')+
+    (byOpt[i].length?'Gewählt von: <b>'+byOpt[i].map(esc).join(", ")+'</b>':'von niemandem gewählt')+'</div></div></div>';}).join("")+'</div>'+
+  (knew.length?'<p>Kannten die Bedeutung schon: <b>'+knew.map(esc).join(", ")+'</b> (+3)</p>':'')+
+  '<div class="row right" style="margin-top:14px"><button id="go">Punktestand →</button></div>';
+  document.getElementById("go").onclick=function(){S.phase="score";save();render();};
+}
+
+function ranking(){return S.teams.map(function(t,i){return {name:t.name,score:t.score,plus:S.last?S.last[i]:0};}).sort(function(a,b){return b.score-a.score;});}
+function renderScore(){
+  var last=S.round>=S.rounds;
+  app.innerHTML=head()+'<div class="card"><h2 style="margin-top:0">Punktestand nach Runde '+S.round+'</h2><table><tr><th>Platz</th><th>Team</th><th class="num">diese Runde</th><th class="num">gesamt</th></tr>'+
+  ranking().map(function(r,i){return '<tr><td>'+(i+1)+'.</td><td>'+esc(r.name)+'</td><td class="num plus">'+(r.plus?'+'+r.plus:'')+'</td><td class="num"><b>'+r.score+'</b></td></tr>';}).join("")+'</table></div>'+
+  '<div class="row right">'+(last?'<button id="end">Siegerehrung 🏆</button>':'<button class="sec" id="end">Spiel beenden</button><button id="go">Nächste Runde →</button>')+'</div>';
+  var g=document.getElementById("go");
+  if(g)g.onclick=function(){S.round++;S.entries={};S.knew={};S.options=[];S.votes={};S.last=null;S.phase="word";save();render();};
+  document.getElementById("end").onclick=function(){S.phase="end";save();render();};
+}
+
+function renderEnd(){
+  var r=ranking();var top=r[0].score;
+  var winners=r.filter(function(x){return x.score===top;}).map(function(x){return x.name;});
+  app.innerHTML='<div class="card big"><div class="kat">Gewonnen hat</div><div class="podium">🏆 '+winners.map(esc).join(" & ")+'</div><p class="muted">mit '+top+' Punkten</p></div>'+
+  '<div class="card"><table>'+r.map(function(x,i){return '<tr><td>'+(i+1)+'.</td><td>'+esc(x.name)+'</td><td class="num"><b>'+x.score+'</b></td></tr>';}).join("")+'</table></div>'+
+  '<div class="row right"><button id="new">Neues Spiel</button></div>';
+  document.getElementById("new").onclick=function(){clearSave();S=null;renderSetup();};
+}
+
+function render(){
+  window.scrollTo(0,0);
+  if(!S)return renderSetup();
+  ({word:renderWord,input:renderInput,show:renderShow,vote:renderVote,reveal:renderReveal,score:renderScore,end:renderEnd}[S.phase]||renderSetup)();
+}
+
+document.getElementById("menuBtn").onclick=function(){stopTimer();modal.className="modal";if(S)save();S=null;renderSetup();};
+document.getElementById("fsBtn").onclick=function(){
+  var d=document.documentElement,doc=document;
+  if(doc.fullscreenElement||doc.webkitFullscreenElement){(doc.exitFullscreen||doc.webkitExitFullscreen).call(doc);}
+  else{var f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)f.call(d);}
+};
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))document.getElementById("fsBtn").style.display="none";
+
+renderSetup();
+})();
+</script>
+</body>
+</html>

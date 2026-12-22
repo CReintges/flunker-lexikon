@@ -81,6 +81,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 body.client header{display:none}
 body.client main{padding:12px}
 summary{cursor:pointer;font-weight:600}
+a.btnlink{display:inline-block;text-decoration:none;border-radius:12px;padding:12px 20px;background:var(--acc);color:#2a1a00;font-weight:700}
 </style>
 </head>
 <body>
@@ -2429,8 +2430,10 @@ function landing(){
   '<div class="teams" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'+
   '<div class="card"><h2 style="margin-top:0">Spiel leiten</h2><p class="muted">Für die Lehrkraft am Beamer (iPad oder PC).</p><button id="host">Neues Spiel eröffnen</button>'+
   (ls("flx-host")?' <button class="sec" id="resume">Letztes Spiel fortsetzen</button>':'')+'</div>'+
-  '<div class="card"><h2 style="margin-top:0">Mitspielen</h2><label for="jc">Raumcode</label><input type="text" id="jc" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;font-size:28px;letter-spacing:6px"><div style="margin-top:12px"><button id="join">Beitreten</button></div></div></div>';
+  '<div class="card"><h2 style="margin-top:0">Mitspielen</h2><label for="jc">Raumcode</label><input type="text" id="jc" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;font-size:28px;letter-spacing:6px"><div style="margin-top:12px"><button id="join">Beitreten</button></div></div></div>'+
+  '<div class="card row"><div style="flex:1;min-width:220px"><b>Probleme im Schulnetz?</b><div class="muted">Prüfe, ob das Netz die Verbindung erlaubt – oder spiele ohne Handys an einem Gerät.</div></div><button class="sec" id="test">Verbindung testen</button><a class="btnlink" href="ein-geraet.html">Ohne Handys spielen</a></div>';
   on("host",function(){ls("flx-host",null);startHost(null);});
+  on("test",goTest);
   on("resume",function(){var s=null;try{s=JSON.parse(ls("flx-host"));}catch(e){}startHost(s);});
   on("join",function(){var c=$("jc").value.trim().toUpperCase();if(c.length===5)startClient(c);});
 }
@@ -2658,10 +2661,13 @@ function dial(){
   if(C.conn){try{C.conn.close();}catch(e){}}
   var c=C.peer.connect(PREFIX+C.code,{reliable:true});C.conn=c;
   var opened=false;
-  c.on("open",function(){opened=true;c.send({t:"hello",pid:C.pid,name:C.name});});
+  c.on("open",function(){opened=true;C.fails=0;c.send({t:"hello",pid:C.pid,name:C.name});});
   c.on("data",function(v){if(v&&v.p==="kicked"){C.view=v;ls("flx-joined-"+C.code,null);app.innerHTML='<div class="card big"><p>Du wurdest aus dem Spiel entfernt.</p></div>';C.kicked=true;return;}C.view=v;renderClient();});
   c.on("close",function(){if(C.conn!==c||C.kicked)return;C.view=null;clientStatus("Verbindung unterbrochen – verbinde neu …");C.retry=setTimeout(connectClient,2500);});
-  setTimeout(function(){if(!opened&&C.conn===c){clientStatus("Verbindung dauert lange – neuer Versuch …");C.retry=setTimeout(connectClient,500);}},12000);
+  setTimeout(function(){if(!opened&&C.conn===c){C.fails=(C.fails||0)+1;
+    if(C.fails>=2){app.innerHTML='<div class="card"><h2>Keine Verbindung zum Spiel</h2><p>Der Raum wurde gefunden, aber die Geräte können sich nicht direkt verbinden. Das liegt meist am WLAN (z. B. Schulnetz), das Verbindungen zwischen Geräten sperrt.</p><p class="muted">Ich versuche es weiter …</p><div class="row"><button class="sec" id="tst">Verbindung testen</button></div></div>';on("tst",goTest);}
+    else clientStatus("Verbindung dauert lange – neuer Versuch …");
+    C.retry=setTimeout(connectClient,500);}},12000);
 }
 function cHead(v){return '<div class="row" style="justify-content:space-between"><span class="kat">'+esc(v.name)+(v.round?' · Runde '+v.round+'/'+v.rounds:'')+'</span><span class="kat">'+v.score+' Punkte</span></div>';}
 function renderClient(){
@@ -2691,10 +2697,64 @@ function renderClient(){
     app.innerHTML=cHead(v)+'<div class="card big">'+(v.p==="end"?'<div class="kat">Endstand</div>':'')+'<div class="podium">Platz '+v.rank+'</div><p class="muted">von '+v.of+' · '+v.score+' Punkte</p>'+(v.p==="end"&&v.rank===1?'<div style="font-size:60px">🏆</div>':'')+'</div>';return;}
 }
 
+
+/* ================= Verbindungstest ================= */
+var TURN={urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"};
+function gather(cfg,want,ms){return new Promise(function(res){
+  var pc,done=false,types={};
+  function fin(){if(done)return;done=true;try{pc.close();}catch(e){}res(!!types[want]);}
+  try{pc=new RTCPeerConnection(cfg);pc.createDataChannel("t");
+    pc.onicecandidate=function(e){if(!e.candidate){fin();return;}var m=/ typ (\w+)/.exec(e.candidate.candidate);if(m){types[m[1]]=1;if(m[1]===want)fin();}};
+    pc.createOffer().then(function(o){return pc.setLocalDescription(o);}).catch(fin);
+  }catch(e){fin();}
+  setTimeout(fin,ms);
+});}
+function signalTest(ms){return new Promise(function(res){
+  var done=false,p;function fin(ok,why){if(done)return;done=true;res({ok:ok,why:why,peer:p});}
+  try{p=new Peer(peerOpts());p.on("open",function(){fin(true);});p.on("error",function(e){fin(false,e.type);});}catch(e){fin(false,"start");}
+  setTimeout(function(){fin(false,"timeout");},ms);
+});}
+function loopTest(a,relay,ms){return new Promise(function(res){
+  var done=false,b;function fin(ok){if(done)return;done=true;try{b.destroy();}catch(e){}res(ok);}
+  var o=peerOpts();if(relay)o.config={iceServers:[TURN],iceTransportPolicy:"relay"};
+  b=new Peer(o);
+  var tok="ping"+Math.random();
+  a.peer.on("connection",function(c){c.on("data",function(d){if(d===tok)c.send("pong:"+d);});});
+  b.on("open",function(){var c=b.connect(a.peer.id,{reliable:true});c.on("open",function(){c.send(tok);});c.on("data",function(d){if(d==="pong:"+tok)fin(true);});});
+  b.on("error",function(){fin(false);});
+  setTimeout(function(){fin(false);},ms);
+});}
+function goTest(){var u=location.href.split("?")[0]+"?test";if(PS)u+="&ps="+encodeURIComponent(PS);location.href=u;}
+function runTest(){
+  if(H){stopTimer();}
+  document.body.className="";
+  var steps=[["sig","Vermittlungsdienst erreichbar (0.peerjs.com)"],["stun","Direkte Verbindungen nach außen (STUN, UDP)"],["turn","Umleitung über Relais-Server (TURN, UDP 3478)"],["loop","Testverbindung über den Relais-Server"]];
+  app.innerHTML='<div class="card"><h2 style="margin-top:0">Verbindungstest</h2><p class="muted">Dauert etwa 20 Sekunden. Am besten im Schul-WLAN auf dem iPad <b>und</b> auf einem Schülerhandy ausführen.</p>'+
+  '<table>'+steps.map(function(s){return '<tr><td>'+s[1]+'</td><td class="num" id="r-'+s[0]+'">…</td></tr>';}).join("")+'</table><div id="verdict" style="margin-top:16px"></div>'+
+  '<div class="row right" style="margin-top:12px"><button class="sec" id="back">Zurück</button></div></div>';
+  on("back",function(){location.href=location.href.split("?")[0]+(PS?"?ps="+encodeURIComponent(PS):"");});
+  function mark(id,ok,txt){var e=$("r-"+id);if(e){e.innerHTML=ok?'<span class="status ok">✓ '+(txt||"ok")+'</span>':'<span style="color:var(--bad)">✕ '+(txt||"gesperrt")+'</span>';}}
+  var R={};
+  signalTest(10000).then(function(a){
+    R.sig=a.ok;mark("sig",a.ok,a.ok?"ok":(a.why==="timeout"?"keine Antwort":"gesperrt"));
+    return gather({iceServers:[{urls:"stun:stun.l.google.com:19302"}]},"srflx",6000).then(function(ok){R.stun=ok;mark("stun",ok);
+      return gather({iceServers:[TURN],iceTransportPolicy:"relay"},"relay",8000);}).then(function(ok){R.turn=ok;mark("turn",ok);
+      if(!a.ok||!ok){mark("loop",false,"übersprungen");R.loop=false;return false;}
+      return loopTest(a,true,12000).then(function(ok){R.loop=ok;mark("loop",ok);try{a.peer.destroy();}catch(e){}});});
+  }).then(function(){
+    var v;
+    if(!R.sig)v='<b>Der Vermittlungsdienst ist gesperrt.</b> Ohne ihn finden sich die Geräte nicht. Bitte die Schul-IT, die unten genannten Adressen freizugeben, oder spiele ohne Handys an einem Gerät.';
+    else if(R.turn&&R.loop)v='<b>Alles in Ordnung.</b> Auf diesem Gerät sollte das Spiel funktionieren. Falls es trotzdem hakt, teste auch das andere Gerät (iPad bzw. Handy).';
+    else if(R.stun)v='<b>Der Relais-Server ist gesperrt.</b> Das Spiel klappt nur, wenn das WLAN Verbindungen direkt zwischen Geräten erlaubt. In vielen Schulnetzen ist das abgeschaltet. Bitte die Schul-IT um Freigabe der unten genannten Adressen.';
+    else v='<b>Das Netz sperrt WebRTC-Verbindungen (UDP).</b> Der Dienst ist zwar erreichbar, aber die Geräte können keine Daten austauschen. Bitte die Schul-IT um Freigabe der unten genannten Adressen, oder spiele ohne Handys an einem Gerät.';
+    $("verdict").innerHTML='<p>'+v+'</p>'+(R.sig&&R.turn&&R.loop?'':'<details open><summary>Text für die Schul-IT</summary><p class="hint" style="user-select:all">Für ein browserbasiertes Unterrichtsspiel (WebRTC/PeerJS) bitte folgende Ziele im Schul-WLAN freigeben:<br>• 0.peerjs.com – TCP 443 (HTTPS/WebSocket, Verbindungsvermittlung)<br>• stun.l.google.com – UDP 19302 (STUN)<br>• eu-0.turn.peerjs.com und us-0.turn.peerjs.com – UDP und TCP 3478 (TURN-Relais)<br>Optional: WebRTC-Verkehr (UDP) zwischen Geräten im selben WLAN erlauben.</p></details><p><a class="btnlink" href="ein-geraet.html">Ohne Handys spielen (ein Gerät)</a></p>');
+  });
+}
+
 /* ================= Start ================= */
 var r=(Q.get("r")||"").toUpperCase();
 if(typeof Peer==="undefined"){app.innerHTML='<div class="card">PeerJS konnte nicht geladen werden.</div>';}
-else if(r)startClient(r);else landing();
+else if(Q.has("test"))runTest();else if(r)startClient(r);else landing();
 })();
 </script>
 </body>
