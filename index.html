@@ -2431,7 +2431,7 @@ function landing(){
   '<div class="card"><h2 style="margin-top:0">Spiel leiten</h2><p class="muted">Für die Lehrkraft am Beamer (iPad oder PC).</p><button id="host">Neues Spiel eröffnen</button>'+
   (ls("flx-host")?' <button class="sec" id="resume">Letztes Spiel fortsetzen</button>':'')+'</div>'+
   '<div class="card"><h2 style="margin-top:0">Mitspielen</h2><label for="jc">Raumcode</label><input type="text" id="jc" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;font-size:28px;letter-spacing:6px"><div style="margin-top:12px"><button id="join">Beitreten</button></div></div></div>'+
-  '<div class="card row"><div style="flex:1;min-width:220px"><b>Probleme im Schulnetz?</b><div class="muted">Prüfe, ob das Netz die Verbindung erlaubt – oder spiele ohne Handys an einem Gerät.</div></div><button class="sec" id="test">Verbindung testen</button><a class="btnlink" href="ein-geraet.html">Ohne Handys spielen</a></div>';
+  '<div class="card row"><div style="flex:1;min-width:220px"><b>Probleme im Schulnetz?</b><div class="muted">Prüfe, ob das Netz die Verbindung erlaubt – oder spiele ohne Verbindung (Zettel oder Tablet-QR-Codes).</div></div><button class="sec" id="test">Verbindung testen</button><a class="btnlink" href="ein-geraet.html">Ohne Verbindung spielen</a></div>';
   on("host",function(){ls("flx-host",null);startHost(null);});
   on("test",goTest);
   on("resume",function(){var s=null;try{s=JSON.parse(ls("flx-host"));}catch(e){}startHost(s);});
@@ -2743,11 +2743,11 @@ function runTest(){
       return loopTest(a,true,12000).then(function(ok){R.loop=ok;mark("loop",ok);try{a.peer.destroy();}catch(e){}});});
   }).then(function(){
     var v;
-    if(!R.sig)v='<b>Der Vermittlungsdienst ist gesperrt.</b> Ohne ihn finden sich die Geräte nicht. Bitte die Schul-IT, die unten genannten Adressen freizugeben, oder spiele ohne Handys an einem Gerät.';
+    if(!R.sig)v='<b>Der Vermittlungsdienst ist gesperrt.</b> Ohne ihn finden sich die Geräte nicht. Bitte die Schul-IT, die unten genannten Adressen freizugeben, oder spiele ohne Verbindung (Zettel oder Tablet-QR-Codes).';
     else if(R.turn&&R.loop)v='<b>Alles in Ordnung.</b> Auf diesem Gerät sollte das Spiel funktionieren. Falls es trotzdem hakt, teste auch das andere Gerät (iPad bzw. Handy).';
     else if(R.stun)v='<b>Der Relais-Server ist gesperrt.</b> Das Spiel klappt nur, wenn das WLAN Verbindungen direkt zwischen Geräten erlaubt. In vielen Schulnetzen ist das abgeschaltet. Bitte die Schul-IT um Freigabe der unten genannten Adressen.';
-    else v='<b>Das Netz sperrt WebRTC-Verbindungen (UDP).</b> Der Dienst ist zwar erreichbar, aber die Geräte können keine Daten austauschen. Bitte die Schul-IT um Freigabe der unten genannten Adressen, oder spiele ohne Handys an einem Gerät.';
-    $("verdict").innerHTML='<p>'+v+'</p>'+(R.sig&&R.turn&&R.loop?'':'<details open><summary>Text für die Schul-IT</summary><p class="hint" style="user-select:all">Für ein browserbasiertes Unterrichtsspiel (WebRTC/PeerJS) bitte folgende Ziele im Schul-WLAN freigeben:<br>• 0.peerjs.com – TCP 443 (HTTPS/WebSocket, Verbindungsvermittlung)<br>• stun.l.google.com – UDP 19302 (STUN)<br>• eu-0.turn.peerjs.com und us-0.turn.peerjs.com – UDP und TCP 3478 (TURN-Relais)<br>Optional: WebRTC-Verkehr (UDP) zwischen Geräten im selben WLAN erlauben.</p></details><p><a class="btnlink" href="ein-geraet.html">Ohne Handys spielen (ein Gerät)</a></p>');
+    else v='<b>Das Netz sperrt WebRTC-Verbindungen (UDP).</b> Der Dienst ist zwar erreichbar, aber die Geräte können keine Daten austauschen. Bitte die Schul-IT um Freigabe der unten genannten Adressen, oder spiele ohne Verbindung (Zettel oder Tablet-QR-Codes).';
+    $("verdict").innerHTML='<p>'+v+'</p>'+(R.sig&&R.turn&&R.loop?'':'<details open><summary>Text für die Schul-IT</summary><p class="hint" style="user-select:all">Für ein browserbasiertes Unterrichtsspiel (WebRTC/PeerJS) bitte folgende Ziele im Schul-WLAN freigeben:<br>• 0.peerjs.com – TCP 443 (HTTPS/WebSocket, Verbindungsvermittlung)<br>• stun.l.google.com – UDP 19302 (STUN)<br>• eu-0.turn.peerjs.com und us-0.turn.peerjs.com – UDP und TCP 3478 (TURN-Relais)<br>Optional: WebRTC-Verkehr (UDP) zwischen Geräten im selben WLAN erlauben.</p></details><p><a class="btnlink" href="ein-geraet.html">Ohne Verbindung spielen</a></p>');
   });
 }
 
